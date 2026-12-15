@@ -1,50 +1,50 @@
 <h1 align="center"><img src="docs/images/yunguo-banner.png" width="100%" alt="云果小助手 · Yunguo Helper for Petit Planet"></h1>
 
 <p align="center"><strong>Yunguo Helper · An unofficial companion for Petit Planet</strong><br>
-Share a screenshot to draft a listing, compare crop prices or describe an island and get a map you can edit.</p>
+Where can I sell my tomatoes? Who’s selling wheat? Would ginkgos look good by the pond?<br>
+Ask Yunguo in your own words or share a game screenshot.</p>
 
-<p align="center"><a href="README.md">简体中文</a> · <strong>English</strong> · <a href="#install-yunguo">Install</a> · <a href="#chat-demos">Demos</a></p>
+<p align="center">
+  <a href="SKILL.md"><img src="https://img.shields.io/badge/Agent_Skill-Yunguo-197467?style=flat-square" alt="Agent Skill · Yunguo"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/Own_code_%26_prose-Apache_2.0-4065a5?style=flat-square" alt="Original code and prose · Apache 2.0"></a>
+  <a href="licenses/PetitMaker-LICENSE.txt"><img src="https://img.shields.io/badge/Planner-FSL--1.1--ALv2-a45420?style=flat-square" alt="Planner · FSL-1.1-ALv2"></a>
+</p>
+
+<p align="center"><a href="README.md">简体中文</a> · <strong>English</strong> · <a href="#install-yunguo">Install</a> · <a href="#chat-demos">Demos</a> · <a href="#license">License</a></p>
 
 ## Install Yunguo
 
-Open a conversation in the assistant you use, such as Codex or DSH. **Copy the whole request below** so your assistant can check what works on this device.
+Open your usual assistant, such as Codex or DSH. **Copy the whole request below** and let the assistant check your setup.
 
-> Please install Yunguo Helper (云果小助手) from https://github.com/AusertDream/petit-planet-helper for my personal use in this assistant only. Check support for local skills, viewing images and running the necessary tools. Tell me if anything is missing. Preserve my settings. Then look up the footprint and load of a ginkgo tree (银杏树). Don’t save a Star Code or post anything.
-
-**What to expect**　A ginkgo tree occupies **1 × 1 cell** and adds **300 load**. This lookup works offline without signing in to the game. Image viewing and posting require additional capabilities that vary by assistant and setup.
+> Please install Yunguo Helper (云果小助手) from https://github.com/AusertDream/petit-planet-helper for my personal use in this assistant only. Preserve my settings. Check whether you can use local skills, read images, look up listings, fill web forms and get an independent review. Tell me what’s ready. Don’t save a Star Code or publish anything.
 
 ## Chat demos
 
-These illustrated conversations use actual results from a fictional listing and a fresh map. No private chats were captured and nothing was posted.
+These sample conversations use fictional prices and listings. The island view is a screenshot of an imported map. Tap any image to enlarge it.
 
-### 🧺 From screenshot to draft
+### 01 · Compare crop prices and browse listings
 
-Attach your game screenshot and send this message, or type the items and quantities yourself.
+> Yunguo, what’s the best price for tomatoes today? Is anyone selling wheat or carrots?
 
-> Yunguo, group the items for sale by friend. Ask me if a quantity is hard to read. Show me a draft only.
+<p align="center"><img src="docs/images/market-en.png" width="560" alt="Sample results. Three tomato prices, with a high of 42 and a median of 38. Players have listed 8 wheat and 5 carrots."></p>
 
-<p align="center"><img src="docs/images/draft-en.png" width="560" alt="Chat demo with 12 wheat and 3 tomatoes in a draft awaiting approval. Nothing was posted."></p>
+Before heading out, try **“Show only posts from the last hour. Include the posting times and a link to the board.”**
 
-**“Is anyone selling wheat?”** searches existing listings. **“Draft a request for wheat”** starts a wanted post. The community board accepts one item per wanted post, with no price or quantity field.
+### 02 · Ask Yunguo to post a sale listing
 
-### 🌳 Plan a garden on Hexia
+> Please list the items in this screenshot on XingGuang Station. Show me the quantities and wait for my approval.
 
-> Yunguo, use the included garden example to put a pond on Hexia with three ginkgo trees to the south. Check which regions are close to their limit. Save a separate copy for me.
+<p align="center"><img src="docs/images/draft-en.png" width="560" alt="Draft sale listing for 12 wheat and 3 tomatoes. Check the items, quantities and Star Code. Approval and an independent review are still required. Nothing posted."></p>
 
-<p align="center"><img src="docs/images/garden-en.png" width="560" alt="Illustrated layout with three ginkgo trees south of a pond. Water covers 63 cells and every region is below 80% load."></p>
+You can also type your list. If you spot a mistake, say **“Change the wheat to 10, keep the tomatoes and show me the new draft.”**
 
-Import the new map into the [PetitMaker community editor](https://petitmaker.com.cn/) to explore it in 2D or 3D. Want a change? Try **“Move the middle tree closer to the pond and leave room for a path.”** Your game stays untouched. Check actual capacity in the game.
+### 03 · Plan your island and preview the result
 
-## More things to ask
+> Yunguo, put a pond on Hexia with three ginkgos to the south. Check the load and save a separate map.
 
-| Goal | Message to Yunguo |
-| --- | --- |
-| Compare prices | Who’s offering a good price for tomatoes today? Include times and sources. |
-| Visit Glenn’s shop | Find recent shops selling rice seeds. |
-| Check wanted posts | Who’s looking for wheat? Just show me the listings. |
-| Plan space | Do a ginkgo and a ginkgo sapling take up the same space and load? |
+<p align="center"><img src="docs/images/garden-en.png" width="560" alt="A screenshot of the PetitMaker editor showing three ginkgos south of the pond. Water covers 63 cells. All regions are below 80% load."></p>
 
-Listings come from players on [XingGuang Station](https://xbgd.sanha2333.cn/) and may expire. For recipes and neighbors, browse the [Chinese Gameta wiki](https://gameta.gg/petit-planet/zh-hans/) manually. Its [terms](https://gameta.gg/terms/) require prior written permission for automation and AI use.
+This is the sample map after import into [PetitMaker (谷地工坊)](https://petitmaker.com.cn/). Rotate the view in the editor or ask **“Move all three trees one square farther south to leave room for a path.”** Your game stays untouched. Check actual capacity in the game.
 
 ## Who checks a post?
 
@@ -56,10 +56,19 @@ Listings come from players on [XingGuang Station](https://xbgd.sanha2333.cn/) an
 
 [Site terms](https://xbgd.sanha2333.cn/legal) · [Posting and privacy guide in Chinese](docs/posting.md) · [Technical guide for your assistant](docs/guide-en.md)
 
-## Credits and licenses
+## License
+
+- **Original code and prose** are available under [Apache-2.0](LICENSE).
+- **Bundled PetitMaker planner code** follows [FSL-1.1-ALv2](licenses/PetitMaker-LICENSE.txt), which restricts competing commercial use.
+
+Characters, artwork, editor screenshots, map templates and third-party content have separate rights. See [NOTICE](NOTICE) and [sources and licensing](docs/sources.md).
+
+## Acknowledgments
+
+- [XingGuang Station](https://xbgd.sanha2333.cn/) and the players who share crop prices, sale listings, wanted posts and Glenn’s shop finds.
+- [PetitMaker (谷地工坊)](https://petitmaker.com.cn/) and the [Stry233/PetitMaker contributors](https://github.com/Stry233/PetitMaker) for the planning engine and interactive map editor.
+- [Gameta.gg](https://gameta.gg/petit-planet/zh-hans/) for its Chinese guides to recipes, collectibles and neighbors.
 
 The cover is unofficial fan art created and edited with OpenAI image generation for AusertDream’s project, based on [Yunguo’s official character page](https://planet.hoyoverse.com/zh-cn/home?tab=1).
-
-Original code and prose use [Apache-2.0](LICENSE). The bundled [PetitMaker](https://github.com/Stry233/PetitMaker) code uses [FSL-1.1-ALv2](licenses/PetitMaker-LICENSE.txt), which restricts competing commercial use. Characters, illustrations, templates and external content have separate rights. [Credits](NOTICE) · [Provenance and licenses](docs/sources.md)
 
 Copyright © COGNOSPHERE. All Rights Reserved. Other properties and any right, title, and interest thereof and therein (intellectual property rights included) not derived from 《星布谷地》 belong to their respective owners.

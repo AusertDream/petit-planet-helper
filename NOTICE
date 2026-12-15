@@ -43,10 +43,12 @@ displayed by a documentation viewer, including third-party names and text.
 docs/images/yunguo.png is an unofficial AI-generated fan illustration
 created for AusertDream's project using OpenAI image generation.
 The Yunguo banner was edited from this illustration using OpenAI image
-generation. The draft and garden chat images (including English versions)
-are illustrative layouts by this project based on local runs with fictional
-data. They reuse the fan illustration for the avatar. The garden sketch
-is schematic. No player chat, screenshot or game art was copied into it.
+generation. The market, sale draft and garden conversations in both
+languages are illustrative layouts with a fan-art avatar. Market inputs
+and sale items are fictional. The garden images include a screenshot of
+the PetitMaker 3D web editor (https://petitmaker.com.cn/) showing a fresh
+sample plan from docs/garden.json. Credit to PetitMaker contributors.
+No private chats, player saves or account identifiers were used.
 Character reference: https://planet.hoyoverse.com/zh-cn/home?tab=1
 No endorsement by the game publisher, PetitMaker or the sites is implied.
 Images and underlying third-party material are excluded from our Apache grant.

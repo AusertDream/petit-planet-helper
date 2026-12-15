@@ -1,50 +1,50 @@
 <h1 align="center"><img src="docs/images/yunguo-banner.png" width="100%" alt="云果小助手 · 查菜价、发寄售信息、规划小岛"></h1>
 
 <p align="center"><strong>《星布谷地》非官方玩家助手</strong><br>
-发张图，整理寄售清单。说个想法，拿到一份能继续改的小岛地图。</p>
+今天的番茄去哪儿卖？仓库里的小麦怎么寄售？池边种几棵银杏好看？<br>
+把问题或游戏截图发给云果就行。</p>
 
-<p align="center"><strong>简体中文</strong> · <a href="README_EN.md">English</a> · <a href="#安装云果">安装云果</a> · <a href="#对话演示">对话演示</a></p>
+<p align="center">
+  <a href="SKILL.md"><img src="https://img.shields.io/badge/Agent_Skill-Yunguo-197467?style=flat-square" alt="Agent Skill · Yunguo"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/Own_code_%26_prose-Apache_2.0-4065a5?style=flat-square" alt="Original code and prose · Apache 2.0"></a>
+  <a href="licenses/PetitMaker-LICENSE.txt"><img src="https://img.shields.io/badge/Planner-FSL--1.1--ALv2-a45420?style=flat-square" alt="Planner · FSL-1.1-ALv2"></a>
+</p>
+
+<p align="center"><strong>简体中文</strong> · <a href="README_EN.md">English</a> · <a href="#安装云果">安装</a> · <a href="#对话演示">演示</a> · <a href="#许可证">许可证</a></p>
 
 ## 安装云果
 
-在你常用的助手里打开新对话，比如 Codex 或 DSH。**复制下面整段发给它**，让它先检查当前设备能用哪些功能。
+打开常用的助手，比如 Codex 或 DSH，**复制下面整段发给它**。让助手检查设备和权限，你不用自己敲命令。
 
-> 请从 https://github.com/AusertDream/petit-planet-helper 给当前助手安装「云果小助手」，只给我个人使用。先检查你是否支持本地技能、看图和运行所需工具，缺少什么请告诉我。保留已有个人设置。安装好后，查一下银杏树占几格、负载多少。不要保存星空码或发布信息。
-
-**试用答案**　银杏树占 **1 × 1 格**，负载 **300**。这一步可以离线完成，无需登录游戏。各助手的权限和能力不同，查物品成功不代表已经可以看图或发帖。
+> 请从 https://github.com/AusertDream/petit-planet-helper 给当前助手安装「云果小助手」，仅供我个人使用。请保留我的设置，检查本地技能、看图、联网查询、网页操作和独立复核能否使用，告诉我哪些功能已就绪。不要保存星空码或发布信息。
 
 ## 对话演示
 
-下面两段对话用本项目的实际运行结果排版，使用虚构的寄售示例和新建地图。没有截取玩家私聊，也没有真的发帖。
+下面是三段示例对话。行情和寄售使用虚构数据，岛建画面来自实际导入的地图。点图可放大。
 
-### 🧺 发张图，整理寄售清单
+### 01　查菜价，顺便看看别人在卖什么
 
-把游戏截图和这句话一起发给助手。也可以直接说物品名和数量。
+> 云果，今天番茄最高能卖多少？顺便看看有没有人寄售小麦和胡萝卜。
 
-> 云果，按好友把图里要寄售的东西分开列，数量看不清就问我。只给我看草稿。
+<p align="center"><img src="docs/images/market.png" width="560" alt="示例行情。三条番茄报价中最高为 42，中位数为 38。其他玩家寄售小麦 8 个、胡萝卜 5 个。"></p>
 
-<p align="center"><img src="docs/images/draft.png" width="560" alt="寄售对话演示。云果列出小麦 12 个、番茄 3 个，等待玩家确认，尚未发布。"></p>
+准备出发前，可以接着问 **“只看最近一小时的，给我发布时间和星光小站的入口。”**
 
-想找货时，换个问法就行。**“现在有人寄售小麦吗？”** 是查现有帖子。**“我想求购小麦，帮我写一条。”** 会先得到一份求购草稿。星光小站每条求购只填一种物品，没有价格和数量栏。
+### 02　代发寄售信息
 
-### 🌳 说出想法，拿到小岛地图
+> 云果，帮我在星光小站代发这张图里的寄售信息。先列出物品和数量，等我确认。
 
-> 云果，用自带的银杏水院示例，在禾夏做一个水池，南边种三棵银杏。帮我看哪些区块快满了，把地图另存一份给我。
+<p align="center"><img src="docs/images/draft.png" width="560" alt="寄售草稿。小麦 12 个，番茄 3 个。请玩家核对物品、数量和星空码，等待授权和独立复核，尚未发布。"></p>
 
-<p align="center"><img src="docs/images/garden.png" width="560" alt="禾夏造景对话演示。水池南侧有三棵银杏，水域 63 格，没有区块达到 80% 负载。示意图不是游戏画面。"></p>
+也可以直接打字告诉云果要寄售什么。核对时发现数量变了，就说 **“小麦改成 10 个，番茄不变，重新给我看一遍。”**
 
-把另存的地图导入[谷地工坊](https://petitmaker.com.cn/)就能从不同角度看布局。想换个位置？接着说 **“把中间那棵移到池边，留出一条小路。”** 规划不会改动游戏，实际负载以游戏内为准。
+### 03　规划小岛，看看建好后的样子
 
-## 还可以这样问
+> 云果，在禾夏挖个水池，南边种三棵银杏。检查一下负载，另存一份地图给我。
 
-| 目标 | 直接发给云果 |
-| --- | --- |
-| 菜价 | 今天谁收番茄的价格高？把发布时间和来源一起给我。 |
-| 商店 | 帮我找卖水稻种子的商店，先列最近的。 |
-| 求购 | 谁在收小麦？我只想看看，不发帖。 |
-| 物品 | 银杏树和银杏树苗的占地、负载一样吗？ |
+<p align="center"><img src="docs/images/garden.png" width="560" alt="岛建对话演示。谷地工坊网页实拍，水池南边种了三棵银杏。水域 63 格，所有区块负载都低于 80%。"></p>
 
-行情来自[星光小站](https://xbgd.sanha2333.cn/)的玩家分享，可能过期。查菜谱或友邻资料可手动打开 [Gameta 中文百科](https://gameta.gg/petit-planet/zh-hans/)，[站方条款](https://gameta.gg/terms/)要求自动访问和 AI 使用事先取得书面许可。
+图中是把示例地图导入[谷地工坊 PetitMaker](https://petitmaker.com.cn/)后的网页截图。你可以在编辑器里旋转视角，也可以接着说 **“把三棵树都往南挪一格，给池边留条小路。”** 规划不会改动游戏，实际负载以游戏内为准。
 
 ## 发帖前，谁来核对？
 
@@ -56,10 +56,19 @@
 
 [平台条款](https://xbgd.sanha2333.cn/legal) · [发帖与隐私说明](docs/posting.md) · [给安装助手的技术指南](docs/guide.md)
 
-## 来源与署名
+## 许可证
+
+- **原创代码与文字**采用 [Apache-2.0](LICENSE)。
+- **随附的 PetitMaker 规划引擎代码**遵循 [FSL-1.1-ALv2](licenses/PetitMaker-LICENSE.txt)，限制竞争性商业用途。
+
+角色、插图、编辑器画面、地图模板和第三方内容另有权利归属。详见[署名声明](NOTICE)与[来源和许可说明](docs/sources.md)。
+
+## 致谢
+
+- [星光小站](https://xbgd.sanha2333.cn/)和分享信息的玩家，让大家能互查菜价、寄售、求购和格连商店。
+- [谷地工坊 PetitMaker](https://petitmaker.com.cn/) 与 [Stry233/PetitMaker 贡献者](https://github.com/Stry233/PetitMaker)，提供岛建规划引擎和可自由调整视角的地图编辑器。
+- [Gameta.gg 中文百科](https://gameta.gg/petit-planet/zh-hans/)，整理了食谱、图鉴和友邻资料。
 
 封面参考[官网友邻「云果」](https://planet.hoyoverse.com/zh-cn/home?tab=1)，由 OpenAI 图像模型为 AusertDream 的项目创作并编辑。插图与项目均为非官方同人创作。
-
-原创代码和文字使用 [Apache-2.0](LICENSE)。随附的 [PetitMaker](https://github.com/Stry233/PetitMaker) 代码受 [FSL-1.1-ALv2](licenses/PetitMaker-LICENSE.txt) 约束，限制竞争性商业用途。角色、图像、地图模板与外部内容另有权利归属。[署名声明](NOTICE) · [来源与许可核对](docs/sources.md)
 
 Copyright © COGNOSPHERE. All Rights Reserved. Other properties and any right, title, and interest thereof and therein (intellectual property rights included) not derived from 《星布谷地》 belong to their respective owners.

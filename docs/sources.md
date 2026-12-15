@@ -37,8 +37,12 @@ No open code or dataset license was established for XingGuang Station or Gameta.
 
 Unofficial AI-generated fan art for AusertDream's project, based on Yunguo from the linked character page. The technical guides show CLI output captured in a local viewer. No license to the character or third-party material is conveyed. The [global fan guidance](https://planet.hoyoverse.com/zh-cn/news/168315) excludes the mainland China Simplified Chinese and Japan Japanese releases. Check the applicable regional terms before reuse.
 
-[首页横幅](images/yunguo-banner.png)由 OpenAI 图像模型基于上述插图编辑。两种语言的[寄售草稿](images/draft.png)和[银杏水院](images/garden.png)是本项目排版的对话演示，头像取自同人插图。数量取自[虚构草稿](posting.md)的本地预览，位置与负载取自运行[造景步骤](garden.json)后的地图和报告。图中水池是布局示意。未使用私人会话、玩家资料或游戏实拍，未向社区发帖。
+[首页横幅](images/yunguo-banner.png)由 OpenAI 图像模型基于上述插图编辑。以下为本项目排版的对话演示，头像取自同人插图。没有使用私人会话、玩家存档、账号或个人星空码，没有公开发帖。
 
-OpenAI image generation adapted the original fan illustration for the cover. The project designed the [draft](images/draft-en.png) and [garden](images/garden-en.png) demos using a fictional local preview and the garden plan results. Their avatars use the original fan art. The pond is a sketch. These are not screenshots of chats or gameplay.
+- [行情与寄售查询](images/market.png)使用虚构数据离线运行查询。番茄三条报价为 42、38、36，另有小麦 8 个、胡萝卜 5 个两条寄售。
+- [代发寄售](images/draft.png)中的小麦 12 个和番茄 3 个取自[示例草稿](posting.md)的本地预览。演示停在玩家确认前。
+- [岛建规划](images/garden.png)中的地图画面为 2026-12-15 在[谷地工坊 PetitMaker](https://petitmaker.com.cn/)截取的 3D 编辑器页面。使用空白浏览器环境，将[示例步骤](garden.json)在新建禾夏地图上的结果导入，调整角度后截取。水域和负载数据来自本地规划报告。编辑器由 [PetitMaker 贡献者](https://github.com/Stry233/PetitMaker)开发，界面及画面中的第三方素材不在本项目的 Apache 授权范围内。
+
+OpenAI image generation adapted the fan illustration for the banner. The project designed the chat examples and used the illustration for the avatar. The [market](images/market-en.png) and [sale](images/draft-en.png) examples use fictional inputs processed offline. Nothing was posted. The [island demo](images/garden-en.png) includes a real screenshot of the PetitMaker 3D web editor showing our newly generated sample map. The editor interface and third-party assets are excluded from our Apache grant. No personal saves, chats or identifiers were used.
 
 Copyright © COGNOSPHERE. All Rights Reserved. Other properties and any right, title, and interest thereof and therein (intellectual property rights included) not derived from 《星布谷地》 belong to their respective owners.
