@@ -1,4 +1,4 @@
-<h1 align="center"><img src="docs/images/yunguo-banner.png" width="100%" alt="云果小助手 · 查菜价、写帖子、规划小岛"></h1>
+<h1 align="center"><img src="docs/images/yunguo-banner.png" width="100%" alt="云果小助手 · 查菜价、发寄售信息、规划小岛"></h1>
 
 <p align="center"><strong>《星布谷地》非官方玩家助手</strong><br>
 发张图，整理寄售清单。说个想法，拿到一份能继续改的小岛地图。</p>
