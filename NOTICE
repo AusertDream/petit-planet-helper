@@ -1,0 +1,25 @@
+Petit Planet Advisor — Third-Party Attribution & Licensing Notice
+==================================================================
+
+1. Original Work
+   - Files: `SKILL.md`, `scripts/petit_helper.py`, `README.md`, `README_EN.md`
+   - License: Apache License, Version 2.0 (see `LICENSE`)
+
+2. Bundled Headless Planet Planning Engine (`scripts/petitmaker_cli.js`)
+   - Upstream Project: Stry233/PetitMaker (https://github.com/Stry233/PetitMaker)
+   - Upstream License: Functional Source License, Version 1.1, Apache 2.0 Future License (FSL-1.1-ALv2)
+   - Usage Scope: Non-competing personal assistant / headless CLI usage only.
+     This repository intentionally omits and does NOT host, fork, or replace
+     the PetitMaker web frontend or game visual assets. All 2D/3D textured
+     viewing and interactive editing are performed directly on the official
+     PetitMaker website (https://petitmaker.com.cn/).
+
+3. Public Data Sources (Accessed Politely at Runtime, Not Bundled)
+   - XingGuang Station (https://xbgd.sanha2333.cn/) — community vegetable
+     prices, Glenn shop, consignment, wanted listings, and featured flowers.
+   - Gameta.gg (https://gameta.gg/petit-planet/zh-hans/) — Petit Planet
+     encyclopedia pages (HTML only; respects robots.txt).
+
+4. Game Trademarks
+   - Petit Planet (《星布谷地》) and related in-game names are trademarks of
+     their respective owners. This is an unofficial community tool.
