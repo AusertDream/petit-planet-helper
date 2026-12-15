@@ -3,7 +3,7 @@
 Petit Planet (星布谷地) Advisor CLI helper.
 Zero-dependency Python 3 script querying:
 1. XingGuang Station (xbgd.sanha2333.cn) public JSON APIs (no login required)
-2. Gameta.gg Petit Planet zh-hans SSR wiki pages (respects robots.txt; HTML only)
+2. Gameta.gg Petit Planet zh-hans SSR wiki pages (only with prior written permission)
 3. PetitMaker (petitmaker.com.cn) changelog & local JSON map inspection
 """
 
@@ -21,7 +21,7 @@ import urllib.parse
 import urllib.request
 from collections import defaultdict
 
-UA = "Mozilla/5.0 (compatible; Google-Agent; +https://developers.google.com/crawling/docs/crawlers-fetchers/google-agent)"
+UA = "PetitPlanetHelper/1.0 (+https://github.com/AusertDream/petit-planet-helper)"
 XBG_HOME = "https://xbgd.sanha2333.cn/"
 XBG_BASE = "https://xbgd.sanha2333.cn/api"
 GAMETA_BASE = "https://gameta.gg/petit-planet/zh-hans"
@@ -296,7 +296,7 @@ def cmd_wiki(args: argparse.Namespace) -> None:
     print(json.dumps({
         "source": url,
         "verify_url": url,
-        "link_note": "优先向用户提供 verify_url（分类总表稳定 HTTP 200 且含完整属性）；单条详情页可能触发 Gameta 边缘 SSR 500，仅在 --verify-links 返回 reachable=true 时附带详情链接",
+        "link_note": "优先向用户提供 verify_url（分类列表，内容以实际页面为准）；单条详情页可能触发 Gameta 边缘 SSR 500，仅在 --verify-links 返回 reachable=true 时附带详情链接",
         "section": args.section,
         "query": args.query,
         "matched_entries": entries,
@@ -340,7 +340,7 @@ def cmd_petitmaker(args: argparse.Namespace) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(description="Petit Planet (星布谷地) Advisor Helper")
+    p = argparse.ArgumentParser(description="云果小助手 · Yunguo Helper (Petit Planet)")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     p_veg = sub.add_parser("veg", help="查询星光小站今日菜价")
@@ -386,6 +386,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_wp.add_argument("--max-chars", type=int, default=4000)
     p_wp.set_defaults(func=cmd_wiki_page)
 
+    for wiki_parser in (p_wk, p_wp):
+        wiki_parser.add_argument(
+            "--gameta-permission", action="store_true",
+            help="仅在已取得 Gameta 涵盖本次自动访问的书面许可时确认",
+        )
+
     p_pm = sub.add_parser("petitmaker", help="查看谷地工坊最新建造规则更新或解析本地JSON地图")
     p_pm.add_argument("--inspect-map", default="", help="本地导出的谷地工坊JSON路径")
     p_pm.add_argument("--max-chars", type=int, default=3500)
@@ -397,6 +403,11 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> None:
     parser = build_parser()
     args = parser.parse_args()
+    if args.cmd in ("wiki", "wiki-page") and not args.gameta_permission:
+        parser.error(
+            "Gameta 自动访问须事先取得书面许可（https://gameta.gg/terms/）。"
+            "请手动查阅 https://gameta.gg/petit-planet/zh-hans/"
+        )
     try:
         args.func(args)
     except Exception as e:

@@ -1,25 +1,51 @@
-Petit Planet Advisor — Third-Party Attribution & Licensing Notice
-==================================================================
+云果小助手 · Yunguo Helper for Petit Planet
+https://github.com/AusertDream/petit-planet-helper
 
-1. Original Work
-   - Files: `SKILL.md`, `scripts/petit_helper.py`, `README.md`, `README_EN.md`
-   - License: Apache License, Version 2.0 (see `LICENSE`)
+Original contributions
+----------------------
+The original project instructions (SKILL.md), Python helper, README prose
+and example commands / docs/garden.json are offered under Apache-2.0.
+See LICENSE. This grant covers only the authors' own contributions.
+The license appendix contains the standard ASF example, not an attribution
+of this project to the ASF. No blanket license is offered for this tree.
 
-2. Bundled Headless Planet Planning Engine (`scripts/petitmaker_cli.js`)
-   - Upstream Project: Stry233/PetitMaker (https://github.com/Stry233/PetitMaker)
-   - Upstream License: Functional Source License, Version 1.1, Apache 2.0 Future License (FSL-1.1-ALv2)
-   - Usage Scope: Non-competing personal assistant / headless CLI usage only.
-     This repository intentionally omits and does NOT host, fork, or replace
-     the PetitMaker web frontend or game visual assets. All 2D/3D textured
-     viewing and interactive editing are performed directly on the official
-     PetitMaker website (https://petitmaker.com.cn/).
+PetitMaker (谷地工坊) — Copyright 2026 PetitMaker contributors
+-----------------------------------------------------------
+scripts/petitmaker_cli.js is a minified adaptation for Node.js. It exposes
+CLI commands and local JSON I/O around a subset of PetitMaker's tools,
+rules and save handling. It includes catalog metadata, localized text,
+tool guidance and two game-derived map templates. It is not an official
+PetitMaker distribution. The bundled bytes are unchanged in this update.
 
-3. Public Data Sources (Accessed Politely at Runtime, Not Bundled)
-   - XingGuang Station (https://xbgd.sanha2333.cn/) — community vegetable
-     prices, Glenn shop, consignment, wanted listings, and featured flowers.
-   - Gameta.gg (https://gameta.gg/petit-planet/zh-hans/) — Petit Planet
-     encyclopedia pages (HTML only; respects robots.txt).
+Source project: https://github.com/Stry233/PetitMaker
+Terms: licenses/PetitMaker-LICENSE.txt (FSL-1.1-ALv2)
+Upstream notice: licenses/PetitMaker-NOTICE.txt
+Provenance, comparison release, asset exceptions and limits: docs/sources.md
 
-4. Game Trademarks
-   - Petit Planet (《星布谷地》) and related in-game names are trademarks of
-     their respective owners. This is an unofficial community tool.
+Keep the above attribution, notices and applicable terms with copies.
+PetitMaker's FSL-covered code and modifications remain subject to its
+terms, including the restriction on competing commercial use. The
+upstream release used for comparison is not asserted to be the exact
+source for this bundle. No rights to game assets or names are granted.
+
+External services
+-----------------
+XingGuang Station (https://xbgd.sanha2333.cn/legal) and Gameta
+(https://gameta.gg/terms/) operate independent services. No license to
+their sites, databases or users' content is granted by this project.
+Gameta requires prior written permission for automated access.
+
+Images and game rights
+----------------------
+docs/images/catalog.png and summary.png are captures of local CLI output
+displayed by a documentation viewer, including third-party names and text.
+docs/images/yunguo.png is an unofficial AI-generated fan illustration
+created for AusertDream's project using OpenAI image generation.
+Character reference: https://planet.hoyoverse.com/zh-cn/home?tab=1
+No endorsement by the game publisher, PetitMaker or the sites is implied.
+Images and underlying third-party material are excluded from our Apache grant.
+
+Copyright © COGNOSPHERE. All Rights Reserved.
+Other properties and any right, title, and interest thereof and therein
+(intellectual property rights included) not derived from 《星布谷地》 belong
+to their respective owners.

@@ -1,189 +1,85 @@
-<div align="center">
+# 云果小助手 · 星布谷地
 
-<h1>🪐 Petit Planet Advisor · 星布谷地全能 Agent 助手</h1>
+简体中文 · [English](README_EN.md) · [来源与许可](docs/sources.md)
 
-<p>
-  <strong>零登录 · 零 API Key · 一站式《星布谷地》AI Agent Skill</strong><br/>
-  实时市场菜价 / 寄售监控 · 中文游戏百科核验 · 无头星球规划引擎与官网自动导入
-</p>
+想在禾夏挖一方水池，沿岸种三棵银杏？云果可以先查树的占地和负载，再把方案写进一份独立的地图文件。也可以按需查星光小站的菜价和交易信息。
 
-<p>
-  <a href="https://github.com/YOUR_USERNAME/petit-planet-advisor/blob/main/README.md"><strong>简体中文</strong></a>
-  &nbsp;|&nbsp;
-  <a href="https://github.com/YOUR_USERNAME/petit-planet-advisor/blob/main/README_EN.md">English</a>
-</p>
+![戴着耳麦的云果在果园里用铅笔规划小岛](docs/images/yunguo.png)
 
-<p>
-  <img src="https://img.shields.io/badge/Agent_Skill-SKILL.md_Standard-6366f1?style=flat-square" alt="Agent Skill" />
-  <img src="https://img.shields.io/badge/Python-3.10%2B_(Zero_Deps)-3776ab?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+" />
-  <img src="https://img.shields.io/badge/Node.js-18%2B_(Zero_Deps)-339933?style=flat-square&logo=node.js&logoColor=white" alt="Node.js 18+" />
-  <img src="https://img.shields.io/badge/Login-Zero_Miyoushe_Cookie-10b981?style=flat-square" alt="Zero Login" />
-  <img src="https://img.shields.io/badge/License-Apache_2.0_%2F_FSL--1.1--ALv2-f59e0b?style=flat-square" alt="License" />
-</p>
+《星布谷地》非官方社区工具。封面为 OpenAI 图像模型为本项目生成的同人插图，角色参考[官网友邻页](https://planet.hoyoverse.com/zh-cn/home?tab=1)。[署名与权利说明](NOTICE)
 
-</div>
+## 先试一次本地规划
 
----
-
-## ✨ 为什么做这个项目？
-
-玩《星布谷地》（Petit Planet）时，玩家经常需要在多个网站之间反复切换：查食谱/鱼虫图鉴、盯今日菜价和寄售板找高价星空码、或者在谷地工坊规划整座星球。但直接让通用 AI Agent 帮手往往会遇到三个痛点：
-
-1. **官网规划要额外填 API Key**：很多玩家已有 Claude / Gemini / ChatGPT / Cursor 等订阅，不想再单独申请和充值 API Key。
-2. **米游社登录态门槛高、风险大**：要求提供 Cookie 既不安全，也容易失效。
-3. **AI 查资料容易幻觉或给坏链**：经常编造不存在的食谱参数，或者拼接出 HTTP 500 / 无法打开的假链接。
-
-**Petit Planet Advisor** 把三大公开数据源和无头规划引擎封装成了一个**开箱即用、零第三方依赖的标准 Agent Skill**：
-
-| 模块 | 数据 / 引擎来源 | 核心能力 | 依赖 |
-| :--- | :--- | :--- | :--- |
-| 📈 **实时市场监控** | [星光小站](https://xbgd.sanha2333.cn/) 公开接口 | 今日菜价（最高价/中位数/星空码/点赞防噪）、格连商店、寄售、求购、特色花卉、星谷互助 | Python 3 标准库 |
-| 📖 **结构化百科核验** | [Gameta.gg 中文百科](https://gameta.gg/petit-planet/zh-hans/) | 18 大分类（食谱、鱼、虫、赶海、作物、花、家具、服饰、友邻、兑换码等），内置 `--verify-links` 连通性探测，自动过滤 500 坏链 | Python 3 标准库 |
-| 🏝️ **无头星球规划器** | [PetitMaker](https://github.com/Stry233/PetitMaker) 核心引擎 | 36 个官方级造景工具、禾夏/塔法模板、16×16 区块 10,000 负载校验、7 维地图评分，导出原生 `.json` 并可配合浏览器自动化自动导入 [谷地工坊](https://petitmaker.com.cn/) | Node.js 18+ |
-
----
-
-## 🏗️ 架构一览
-
-```mermaid
-flowchart LR
-    U["玩家自然语言提问 / 规划需求"] --> A["AI Agent\n(Claude Code / Gemini / Cursor / OpenClaw)"]
-    A --> S["SKILL.md 路由与核验规范"]
-
-    S -->|"菜价 / 寄售 / 商店 / 百科"| P["scripts/petit_helper.py\n(零依赖 Python 3)"]
-    S -->|"星球地形 / 造景 / 负载审计"| N["scripts/petitmaker_cli.js\n(零依赖 Node.js 18+)"]
-
-    P --> XBG["星光小站 API\nxbgd.sanha2333.cn"]
-    P --> WIKI["Gameta.gg 中文百科\n自动探测 HTTP 200"]
-    N --> JSON["合法 PetitMaker v3 .json"]
-    JSON -->|"本地浏览器自动化自动导入 / 拖拽"| PM["谷地工坊官网\npetitmaker.com.cn (2D/3D 贴图编辑)"]
-```
-
----
-
-## 🚀 快速开始
-
-### 前置要求
-
-- **Python 3.10+**（仅使用标准库，无需 `pip install`）
-- **Node.js 18+**（单文件打包，无需 `npm install`）
-
-### 1. 克隆仓库
+准备 Git 和 Node.js 18+。以下示例在 Node.js 24.18.0 上实测，无需安装 npm 包、登录游戏或填写 API Key。请在新目录中运行，已有同名输出文件会被覆盖。
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/petit-planet-advisor.git
-cd petit-planet-advisor
+git clone https://github.com/AusertDream/petit-planet-helper.git
+cd petit-planet-helper
 ```
 
-### 2. 安装到你的 AI Agent
-
-本项目遵循通用的 `SKILL.md` 规范，可直接接入主流 Agent 客户端：
-
-- **Claude Code / OpenClaw / 兼容 Agent Skills 的客户端**：
-  ```bash
-  # 复制到全局或项目 skills 目录
-  cp -r petit-planet-advisor ~/.claude/skills/petit-planet-advisor
-  ```
-- **Cursor / Windsurf / Cline**：
-  将本仓库放入工作区，或在规则中引用 `SKILL.md` 即可。
-- **Gemini / 自定义 Agent**：
-  将 `SKILL.md` 与 `scripts/` 目录导入 Skills 管理器。
-
----
-
-## 💬 真实使用示例
-
-装好 Skill 后，直接用自然语言向你的 Agent 提问即可：
-
-> **“鱼蔬大拉面怎么做？它要的高品质小麦现在星光小站有没有人卖？”**
->
-> Agent 会自动：
-> 1. 检索 Gameta.gg 食谱表，确认「鱼蔬大拉面」需要 **鱼类 + 蔬菜类 + 小麦 (特优)**，并实测详情页 HTTP 200 后附带可访问核验链接；
-> 2. 联动查询星光小站的 `catalog`、`consignment`、`shop`、`wanted` 四个接口，汇总实时在售/求购的星空码（`star_code`）与发布时间。
-
-> **“帮我在禾夏岛西北角规划一个两层台地竹屋花园，带水池、坡道和银杏林，检查连通性和负载后导出。”**
->
-> Agent 会自动：
-> 1. 调用 `petitmaker_cli.js` 初始化禾夏模板、检索官方物品 `catalogId`、分批塑形与摆件；
-> 2. 遇到规则报错（如 `[V-PLACE-BLOCK]`、负载超限）自动修正并跑 `evaluate_map` 7 维评分；
-> 3. 导出合法的 `.json` 存档，并在支持本地浏览器自动化时直接打开 [谷地工坊](https://petitmaker.com.cn/) 自动导入，供你查看官方原版贴图与 3D 视图。
-
----
-
-## 🛠️ 命令行速查（CLI Reference）
-
-你也可以不通过 Agent，直接在终端测试脚本：
-
-### 实时市场 & 百科 (`scripts/petit_helper.py`)
+### 1. 查银杏树占几格
 
 ```bash
-# 查今日菜价（按作物筛选，附带星光小站核验链接）
-python3 scripts/petit_helper.py veg --crop 番茄 --limit 60
-
-# 查格连商店 / 寄售 / 求购 / 特色花卉
-python3 scripts/petit_helper.py shop --query 小麦
-python3 scripts/petit_helper.py consignment --query 小麦
-python3 scripts/petit_helper.py wanted --query 紫色小麦
-python3 scripts/petit_helper.py flowers --query 玫瑰
-
-# 查 Gameta.gg 中文百科并自动校验详情页是否 HTTP 200
-python3 scripts/petit_helper.py wiki --section recipes --query 鱼蔬大拉面 --verify-links
-python3 scripts/petit_helper.py wiki --section fish --query 龙虾 --verify-links
+node scripts/petitmaker_cli.js catalog --query 银杏 --limit 1
 ```
 
-### 无头星球规划器 (`scripts/petitmaker_cli.js`)
+返回的 `tree-ginkgo` 是下一步种树要用的物品 ID。它占 1 × 1 格，负载为 300。去掉 `--limit 1` 还能看到银杏树苗。
+
+![银杏树查询实测，宽高均为 1，负载为 300](docs/images/catalog.png)
+
+### 2. 挖水池、种树，再检查负载
+
+[示例步骤](docs/garden.json)先执行一次 `sink_pool`，再执行三次 `place_object`。输入保留在 `hexia.json`，成品另存为 `garden-map.json`。
 
 ```bash
-# 查看可用官方模板（hexia 禾夏 / tafa 塔法）
+node scripts/petitmaker_cli.js init --template hexia --out hexia.json
+node scripts/petitmaker_cli.js batch --map hexia.json --calls-file docs/garden.json --out garden-map.json
+node scripts/petitmaker_cli.js summary --map garden-map.json
+```
+
+本次 4 步全部成功。水域从 0 增至 63 格，没有区块达到负载上限的 80%。引擎会把未知负载计为 0，实际容量请以游戏为准。批处理即使有步骤失败也可能保存文件，记得检查 `failed` 和每步结果。
+
+![禾夏规划结果，水域 63 格，区块上限 10000](docs/images/summary.png)
+
+两张截图均来自本地演示页，页面直接显示上方查询和摘要命令的标准输出。若想看 2D / 3D 效果，可将成品导入社区编辑器[谷地工坊](https://petitmaker.com.cn/)。命令本身不会上传地图或改动游戏。
+
+### 3. 换模板或检查地图评分
+
+可选模板为禾夏 `hexia` 和塔法 `tafa`。用 `tools` 查看本版的 36 个工具。单次调用也可能写回文件，下面用 `--out` 保留原图。
+
+```bash
 node scripts/petitmaker_cli.js templates
-
-# 初始化新星球存档
-node scripts/petitmaker_cli.js init --template hexia --out my_planet.json
-
-# 查看地形边界与 16x16 区块负载
-node scripts/petitmaker_cli.js summary --map my_planet.json
-
-# 搜索物品目录（获取准确 catalogId、占地尺寸与负载值）
-node scripts/petitmaker_cli.js catalog --query 银杏 --limit 20
-
-# 查看 36 个内置工具清单或单个工具的 JSON Schema
 node scripts/petitmaker_cli.js tools
-node scripts/petitmaker_cli.js tools --name sculpt_terrace
-
-# 批量执行规划步骤并评估 7 维质量得分
-node scripts/petitmaker_cli.js batch --map my_planet.json --calls-file plan_steps.json
-node scripts/petitmaker_cli.js call --map my_planet.json --tool evaluate_map
+node scripts/petitmaker_cli.js tools --name sink_pool
+node scripts/petitmaker_cli.js call --map garden-map.json --tool evaluate_map --out reviewed.json
 ```
 
----
+## 查行情和资料
 
-## 📂 目录结构
+使用 Python 3.10+ 标准库，实测版本 3.13.9。若系统使用 `python3`，替换命令中的 `python` 即可。第一条命令联网查询[星光小站](https://xbgd.sanha2333.cn/)的物品名，第二条查看菜价查询参数，第三条离线检查刚生成的地图。
 
-```text
-petit-planet-advisor/
-├── SKILL.md                   # 标准 Agent Skill 指令与核验规范
-├── README.md                  # 中文文档（默认）
-├── README_EN.md               # English Documentation
-├── LICENSE                    # Apache-2.0（原创脚本与文档）
-├── NOTICE                     # 第三方开源协议与数据来源声明
-└── scripts/
-    ├── petit_helper.py        # 零依赖 Python 3 市场监控 & 百科核验脚本
-    └── petitmaker_cli.js      # 零依赖 Node.js 18+ 无头星球规划核心
+```bash
+python scripts/petit_helper.py catalog --query 小麦
+python scripts/petit_helper.py veg --help
+python scripts/petit_helper.py petitmaker --inspect-map garden-map.json
 ```
 
----
+- **行情**。用 `veg` 查菜价，`shop` 查格连商店，`consignment` 查寄售，`wanted` 查求购。按需查询，玩家发布的信息可能过期。请遵守[平台条款](https://xbgd.sanha2333.cn/legal)，勿批量转载或公开他人标识。
 
-## ⚖️ 开源协议与合规说明
+- **百科**。请手动打开 [Gameta 中文百科](https://gameta.gg/petit-planet/zh-hans/)。按[服务条款第 3、4 节](https://gameta.gg/terms/)，自动访问及 AI 用途须先获相应书面许可。`wiki` 和 `wiki-page` 默认不发请求。只有已获许可的使用者才可用 `--gameta-permission` 确认，该参数不授予权限。
 
-- **原创部分**（`SKILL.md`、`scripts/petit_helper.py`、文档等）：采用 [Apache-2.0 License](./LICENSE) 开源。
-- **星球规划核心**（`scripts/petitmaker_cli.js`）：打包自开源项目 [Stry233/PetitMaker](https://github.com/Stry233/PetitMaker) 的无头规则与地形引擎，遵循上游 **FSL-1.1-ALv2** 协议（详见 [NOTICE](./NOTICE)）。
-  - 本项目**不托管、不重构、不替代**谷地工坊前端界面，所有 2D/3D 可视化贴图预览与交互编辑均引导并直接交由官方网站 [petitmaker.com.cn](https://petitmaker.com.cn/) 完成。
-- **礼貌抓取原则**：严格遵守目标站点 `robots.txt`（不请求 `gameta.gg/api/`），不采集、不存储任何米游社登录态或用户隐私凭据。
+## 作为 Agent 技能使用
 
----
+仓库名为 `petit-planet-helper`。为兼容原有安装，[SKILL.md](SKILL.md) 的技能标识仍为 `petit-planet-advisor`。在支持本地技能的客户端导入项目目录，保留脚本、示例和许可文件。若客户端要求目录名匹配标识，可在克隆时直接指定目录名，以下命令与前面的克隆命令二选一。
 
-## 🙏 致谢
+```bash
+git clone https://github.com/AusertDream/petit-planet-helper.git petit-planet-advisor
+```
 
-- [Stry233/PetitMaker](https://github.com/Stry233/PetitMaker) — 优秀的《星布谷地》谷地工坊开源项目与规则引擎
-- [星光小站 (xbgd.sanha2333.cn)](https://xbgd.sanha2333.cn/) — 活跃的《星布谷地》玩家实时菜价与交易社区
-- [Gameta.gg](https://gameta.gg/petit-planet/zh-hans/) — 结构化《星布谷地》多语言百科资料库
+> 云果，按 docs/garden.json 在禾夏做一座银杏水院。另存地图，告诉我每一步是否成功、哪些区块接近上限。
+
+## 许可与署名
+
+原创指令、Python 代码、文档文字及示例采用 [Apache-2.0](LICENSE) 宽松许可。打包的 [PetitMaker](https://github.com/Stry233/PetitMaker) 代码另受 [FSL-1.1-ALv2](licenses/PetitMaker-LICENSE.txt) 约束，限制竞争性商业用途。地图模板、角色、图片和外部站点内容另有权利归属。分发前请阅读 [NOTICE](NOTICE) 和[来源核对记录](docs/sources.md)。
+
+Copyright © COGNOSPHERE. All Rights Reserved. Other properties and any right, title, and interest thereof and therein (intellectual property rights included) not derived from 《星布谷地》 belong to their respective owners.

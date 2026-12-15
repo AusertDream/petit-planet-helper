@@ -1,0 +1,6 @@
+[
+  {"tool": "sink_pool", "args": {"x1": 45, "y1": 37, "x2": 54, "y2": 44, "elevation": 1}},
+  {"tool": "place_object", "args": {"catalogId": "tree-ginkgo", "x": 46, "y": 46}},
+  {"tool": "place_object", "args": {"catalogId": "tree-ginkgo", "x": 50, "y": 46}},
+  {"tool": "place_object", "args": {"catalogId": "tree-ginkgo", "x": 54, "y": 46}}
+]
