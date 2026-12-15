@@ -1,100 +1,65 @@
-# 云果小助手 · Yunguo Helper for Petit Planet
+<h1 align="center"><img src="docs/images/yunguo-banner.png" width="100%" alt="云果小助手 · Yunguo Helper for Petit Planet"></h1>
 
-[简体中文](README.md) · English · [Sources and licenses](docs/sources.md)
+<p align="center"><strong>Yunguo Helper · An unofficial companion for Petit Planet</strong><br>
+Share a screenshot to draft a listing, compare crop prices or describe an island and get a map you can edit.</p>
 
-Want a pond with three ginkgo trees on Hexia? Check the footprint and load of each tree, then save the design to a separate map file. You can also look up community prices and listings.
+<p align="center"><a href="README.md">简体中文</a> · <strong>English</strong> · <a href="#install-yunguo">Install</a> · <a href="#chat-demos">Demos</a></p>
 
-![Yunguo wearing a headset and sketching an island plan in an orchard](docs/images/yunguo.png)
+## Install Yunguo
 
-Unofficial community tool. The cover is AI-generated fan art made with OpenAI for this project, based on the [official character page](https://planet.hoyoverse.com/zh-cn/home?tab=1). [Credits and rights](NOTICE)
+Open a conversation in the assistant you use, such as Codex or DSH. **Copy the whole request below** so your assistant can check what works on this device.
 
-## Try a local plan
+> Please install Yunguo Helper (云果小助手) from https://github.com/AusertDream/petit-planet-helper for my personal use in this assistant only. Check support for local skills, viewing images and running the necessary tools. Tell me if anything is missing. Preserve my settings. Then look up the footprint and load of a ginkgo tree (银杏树). Don’t save a Star Code or post anything.
 
-Use Git and Node.js 18+. Tested with Node.js 24.18.0. The examples need no npm packages, game login or API key. Start in a fresh directory because the commands overwrite existing output files.
+**What to expect**　A ginkgo tree occupies **1 × 1 cell** and adds **300 load**. This lookup works offline without signing in to the game. Image viewing and posting require additional capabilities that vary by assistant and setup.
 
-```bash
-git clone https://github.com/AusertDream/petit-planet-helper.git
-cd petit-planet-helper
-```
+## Chat demos
 
-### 1. Look up a ginkgo tree
+These illustrated conversations use actual results from a fictional listing and a fresh map. No private chats were captured and nothing was posted.
 
-```bash
-node scripts/petitmaker_cli.js catalog --query 银杏 --limit 1
-```
+### 🧺 From screenshot to draft
 
-The first result is `tree-ginkgo`. It occupies one cell and adds 300 load. The plan below uses that ID. Omit `--limit 1` to see the sapling as well.
+Attach your game screenshot and send this message, or type the items and quantities yourself.
 
-![Catalog output for tree-ginkgo, width 1, height 1, load 300](docs/images/catalog.png)
+> Yunguo, group the items for sale by friend. Ask me if a quantity is hard to read. Show me a draft only.
 
-### 2. Build the pond, plant the trees and check the load
+<p align="center"><img src="docs/images/draft-en.png" width="560" alt="Chat demo with 12 wheat and 3 tomatoes in a draft awaiting approval. Nothing was posted."></p>
 
-The [example plan](docs/garden.json) runs `sink_pool` once and `place_object` three times. The original stays in `hexia.json` and the result goes to `garden-map.json`.
+**“Is anyone selling wheat?”** searches existing listings. **“Draft a request for wheat”** starts a wanted post. The community board accepts one item per wanted post, with no price or quantity field.
 
-```bash
-node scripts/petitmaker_cli.js init --template hexia --out hexia.json
-node scripts/petitmaker_cli.js batch --map hexia.json --calls-file docs/garden.json --out garden-map.json
-node scripts/petitmaker_cli.js summary --map garden-map.json
-```
+### 🌳 Plan a garden on Hexia
 
-All four steps succeeded. Water increased from 0 to 63 cells and no region reached 80% of its limit. Unknown loads count as zero, so check capacity in the game. A batch can save partial results. Review `failed` and each step before using the file.
+> Yunguo, use the included garden example to put a pond on Hexia with three ginkgo trees to the south. Check which regions are close to their limit. Save a separate copy for me.
 
-![Hexia summary showing 63 water cells and a regional load limit of 10,000](docs/images/summary.png)
+<p align="center"><img src="docs/images/garden-en.png" width="560" alt="Illustrated layout with three ginkgo trees south of a pond. Water covers 63 cells and every region is below 80% load."></p>
 
-Both screenshots show the actual stdout of the catalog and summary commands in a local viewer. To see the design in 2D or 3D, import the result into the [PetitMaker community editor](https://petitmaker.com.cn/). These commands do not upload your map or change the game.
+Import the new map into the [PetitMaker community editor](https://petitmaker.com.cn/) to explore it in 2D or 3D. Want a change? Try **“Move the middle tree closer to the pond and leave room for a path.”** Your game stays untouched. Check actual capacity in the game.
 
-### 3. Explore templates and review the map
+## More things to ask
 
-Choose Hexia (`hexia`) or Taffeh (`tafa`). This build lists 36 tools. A single call can also write to disk, so this example uses `--out` to preserve the input.
-
-```bash
-node scripts/petitmaker_cli.js templates
-node scripts/petitmaker_cli.js tools
-node scripts/petitmaker_cli.js tools --name sink_pool
-node scripts/petitmaker_cli.js call --map garden-map.json --tool evaluate_map --out reviewed.json
-```
-
-## Market and reference lookups
-
-Use Python 3.10+ with its standard library, tested on 3.13.9. Substitute `python3` if needed. The first command searches [XingGuang Station](https://xbgd.sanha2333.cn/) for wheat (小麦), the second shows price query options and the third inspects your map offline.
-
-```bash
-python scripts/petit_helper.py catalog --query 小麦
-python scripts/petit_helper.py veg --help
-python scripts/petit_helper.py petitmaker --inspect-map garden-map.json
-```
-
-- **Market.** Use `veg` for prices, `shop` for Glenn’s shop, `consignment` for sales and `wanted` for requests. Check user reports on demand. Listings can expire. Follow the [site terms](https://xbgd.sanha2333.cn/legal) and avoid republishing posts or player identifiers.
-
-- **Wiki.** Open the [Chinese Gameta wiki](https://gameta.gg/petit-planet/zh-hans/) manually. [Sections 3–4](https://gameta.gg/terms/) require prior written permission for automation and AI use. By default, `wiki` and `wiki-page` make no requests. The `--gameta-permission` flag only records your confirmation for that invocation. It grants no rights.
-
-## Turn a screenshot or a message into a community notice
-
-Ask “Read my screenshot and group consignment items by friend. Preview only.” To search existing requests, use `python scripts/petit_helper.py wanted --query 小麦`. Neither action posts anything. The [community form](https://xbgd.sanha2333.cn/submit) does not trade items in the game.
-
-| Type | Fields and limits |
+| Goal | Message to Yunguo |
 | --- | --- |
-| wanted | One named item per form, up to 15 characters. Optional nickname, nine-digit UID and Miyoushe post URL or ID. No quantity or price. |
-| consignment | Item names with explicit quantities (1–99). |
-| shop | Item names only. |
-| veg | Prices for the site's current preset crops, subject to live bounds. |
+| Compare prices | Who’s offering a good price for tomatoes today? Include times and sources. |
+| Visit Glenn’s shop | Find recent shops selling rice seeds. |
+| Check wanted posts | Who’s looking for wheat? Just show me the listings. |
+| Plan space | Do a ginkgo and a ginkgo sapling take up the same space and load? |
 
-All groups need an eight-character alphanumeric Star Code with at least one letter. The last three forms allow up to 60 groups. Use the [private draft examples and review procedure](docs/posting.md) and run `python scripts/starpost.py preview ../private/draft.json`. Only save a code at the owner's explicit request with `python scripts/starpost.py code set`. Repeat to update, use `code get` for a masked check and `code clear` to remove it. Keep private drafts outside Git.
+Listings come from players on [XingGuang Station](https://xbgd.sanha2333.cn/) and may expire. For recipes and neighbors, browse the [Chinese Gameta wiki](https://gameta.gg/petit-planet/zh-hans/) manually. Its [terms](https://gameta.gg/terms/) require prior written permission for automation and AI use.
 
-Two agents view the original images directly. No OCR, site image recognition or screenshot upload to the site. Obtain explicit approval for each public form. After filling it, an independent read-only agent must compare every original image or source text with the actual screenshot and field values. Missing, unclear, changed or expired evidence blocks automatic posting. The website flow needs Chrome, Playwright and a host with distinct agent thread IDs. Respect the [site terms](https://xbgd.sanha2333.cn/legal). Do not post ads, real-money offers or others' information without consent. Check uncertain outcomes manually, never retry blindly.
+## Who checks a post?
 
-## Use with an agent
+**You decide what goes public.** Crop prices, shop notices, sales and wanted posts go to the [community board](https://xbgd.sanha2333.cn/submit). They never buy or sell items in the game.
 
-The repository is `petit-planet-helper`. Its [SKILL.md](SKILL.md) identifier remains `petit-planet-advisor` for existing installations. Import the project directory into a compatible client, keeping scripts, examples and license files together. If the folder must match the identifier, use this alternative clone command instead of the first one.
+1. **Preview the draft.** Yunguo reads the original images directly without a separate recognition service or uploading them to the site. Your Star Code is saved locally only if you ask. You can update or clear it later.
+2. **Approve each form.** Star Codes and other details can become public. Check every group and obtain permission before sharing someone else’s details. Only explicit approval for that form lets Yunguo fill it in.
+3. **Get an independent check.** Before posting, a second read-only assistant compares the original images or text against both the filled form screenshot and the actual fields. Unclear evidence, changes, an expired review or no second assistant stop automatic posting. If the outcome is unclear, check your posts before trying again.
 
-```bash
-git clone https://github.com/AusertDream/petit-planet-helper.git petit-planet-advisor
-```
+[Site terms](https://xbgd.sanha2333.cn/legal) · [Posting and privacy guide in Chinese](docs/posting.md) · [Technical guide for your assistant](docs/guide-en.md)
 
-> 云果小助手, use docs/garden.json to build a ginkgo garden on Hexia. Save a new copy, check each step and report any regions nearing their load limit.
+## Credits and licenses
 
-## Licensing and credits
+The cover is unofficial fan art created and edited with OpenAI image generation for AusertDream’s project, based on [Yunguo’s official character page](https://planet.hoyoverse.com/zh-cn/home?tab=1).
 
-Original instructions, Python code, prose and examples use the permissive [Apache-2.0](LICENSE). Bundled [PetitMaker](https://github.com/Stry233/PetitMaker) code is subject to [FSL-1.1-ALv2](licenses/PetitMaker-LICENSE.txt), which restricts competing commercial use. Templates, characters, images and external content have separate rights. Read [NOTICE](NOTICE) and the [provenance review](docs/sources.md) before redistributing.
+Original code and prose use [Apache-2.0](LICENSE). The bundled [PetitMaker](https://github.com/Stry233/PetitMaker) code uses [FSL-1.1-ALv2](licenses/PetitMaker-LICENSE.txt), which restricts competing commercial use. Characters, illustrations, templates and external content have separate rights. [Credits](NOTICE) · [Provenance and licenses](docs/sources.md)
 
 Copyright © COGNOSPHERE. All Rights Reserved. Other properties and any right, title, and interest thereof and therein (intellectual property rights included) not derived from 《星布谷地》 belong to their respective owners.

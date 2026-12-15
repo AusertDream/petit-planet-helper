@@ -1,100 +1,65 @@
-# 云果小助手 · 星布谷地
+<h1 align="center"><img src="docs/images/yunguo-banner.png" width="100%" alt="云果小助手 · 查菜价、写帖子、规划小岛"></h1>
 
-简体中文 · [English](README_EN.md) · [来源与许可](docs/sources.md)
+<p align="center"><strong>《星布谷地》非官方玩家助手</strong><br>
+发张图，整理寄售清单。说个想法，拿到一份能继续改的小岛地图。</p>
 
-想在禾夏挖一方水池，沿岸种三棵银杏？云果可以先查树的占地和负载，再把方案写进一份独立的地图文件。也可以按需查星光小站的菜价和交易信息。
+<p align="center"><strong>简体中文</strong> · <a href="README_EN.md">English</a> · <a href="#安装云果">安装云果</a> · <a href="#对话演示">对话演示</a></p>
 
-![戴着耳麦的云果在果园里用铅笔规划小岛](docs/images/yunguo.png)
+## 安装云果
 
-《星布谷地》非官方社区工具。封面为 OpenAI 图像模型为本项目生成的同人插图，角色参考[官网友邻页](https://planet.hoyoverse.com/zh-cn/home?tab=1)。[署名与权利说明](NOTICE)
+在你常用的助手里打开新对话，比如 Codex 或 DSH。**复制下面整段发给它**，让它先检查当前设备能用哪些功能。
 
-## 先试一次本地规划
+> 请从 https://github.com/AusertDream/petit-planet-helper 给当前助手安装「云果小助手」，只给我个人使用。先检查你是否支持本地技能、看图和运行所需工具，缺少什么请告诉我。保留已有个人设置。安装好后，查一下银杏树占几格、负载多少。不要保存星空码或发布信息。
 
-准备 Git 和 Node.js 18+。以下示例在 Node.js 24.18.0 上实测，无需安装 npm 包、登录游戏或填写 API Key。请在新目录中运行，已有同名输出文件会被覆盖。
+**试用答案**　银杏树占 **1 × 1 格**，负载 **300**。这一步可以离线完成，无需登录游戏。各助手的权限和能力不同，查物品成功不代表已经可以看图或发帖。
 
-```bash
-git clone https://github.com/AusertDream/petit-planet-helper.git
-cd petit-planet-helper
-```
+## 对话演示
 
-### 1. 查银杏树占几格
+下面两段对话用本项目的实际运行结果排版，使用虚构的寄售示例和新建地图。没有截取玩家私聊，也没有真的发帖。
 
-```bash
-node scripts/petitmaker_cli.js catalog --query 银杏 --limit 1
-```
+### 🧺 发张图，整理寄售清单
 
-返回的 `tree-ginkgo` 是下一步种树要用的物品 ID。它占 1 × 1 格，负载为 300。去掉 `--limit 1` 还能看到银杏树苗。
+把游戏截图和这句话一起发给助手。也可以直接说物品名和数量。
 
-![银杏树查询实测，宽高均为 1，负载为 300](docs/images/catalog.png)
+> 云果，按好友把图里要寄售的东西分开列，数量看不清就问我。只给我看草稿。
 
-### 2. 挖水池、种树，再检查负载
+<p align="center"><img src="docs/images/draft.png" width="560" alt="寄售对话演示。云果列出小麦 12 个、番茄 3 个，等待玩家确认，尚未发布。"></p>
 
-[示例步骤](docs/garden.json)先执行一次 `sink_pool`，再执行三次 `place_object`。输入保留在 `hexia.json`，成品另存为 `garden-map.json`。
+想找货时，换个问法就行。**“现在有人寄售小麦吗？”** 是查现有帖子。**“我想求购小麦，帮我写一条。”** 会先得到一份求购草稿。星光小站每条求购只填一种物品，没有价格和数量栏。
 
-```bash
-node scripts/petitmaker_cli.js init --template hexia --out hexia.json
-node scripts/petitmaker_cli.js batch --map hexia.json --calls-file docs/garden.json --out garden-map.json
-node scripts/petitmaker_cli.js summary --map garden-map.json
-```
+### 🌳 说出想法，拿到小岛地图
 
-本次 4 步全部成功。水域从 0 增至 63 格，没有区块达到负载上限的 80%。引擎会把未知负载计为 0，实际容量请以游戏为准。批处理即使有步骤失败也可能保存文件，记得检查 `failed` 和每步结果。
+> 云果，用自带的银杏水院示例，在禾夏做一个水池，南边种三棵银杏。帮我看哪些区块快满了，把地图另存一份给我。
 
-![禾夏规划结果，水域 63 格，区块上限 10000](docs/images/summary.png)
+<p align="center"><img src="docs/images/garden.png" width="560" alt="禾夏造景对话演示。水池南侧有三棵银杏，水域 63 格，没有区块达到 80% 负载。示意图不是游戏画面。"></p>
 
-两张截图均来自本地演示页，页面直接显示上方查询和摘要命令的标准输出。若想看 2D / 3D 效果，可将成品导入社区编辑器[谷地工坊](https://petitmaker.com.cn/)。命令本身不会上传地图或改动游戏。
+把另存的地图导入[谷地工坊](https://petitmaker.com.cn/)就能从不同角度看布局。想换个位置？接着说 **“把中间那棵移到池边，留出一条小路。”** 规划不会改动游戏，实际负载以游戏内为准。
 
-### 3. 换模板或检查地图评分
+## 还可以这样问
 
-可选模板为禾夏 `hexia` 和塔法 `tafa`。用 `tools` 查看本版的 36 个工具。单次调用也可能写回文件，下面用 `--out` 保留原图。
+| 目标 | 直接发给云果 |
+| --- | --- |
+| 菜价 | 今天谁收番茄的价格高？把发布时间和来源一起给我。 |
+| 商店 | 帮我找卖水稻种子的商店，先列最近的。 |
+| 求购 | 谁在收小麦？我只想看看，不发帖。 |
+| 物品 | 银杏树和银杏树苗的占地、负载一样吗？ |
 
-```bash
-node scripts/petitmaker_cli.js templates
-node scripts/petitmaker_cli.js tools
-node scripts/petitmaker_cli.js tools --name sink_pool
-node scripts/petitmaker_cli.js call --map garden-map.json --tool evaluate_map --out reviewed.json
-```
+行情来自[星光小站](https://xbgd.sanha2333.cn/)的玩家分享，可能过期。查菜谱或友邻资料可手动打开 [Gameta 中文百科](https://gameta.gg/petit-planet/zh-hans/)，[站方条款](https://gameta.gg/terms/)要求自动访问和 AI 使用事先取得书面许可。
 
-## 查行情和资料
+## 发帖前，谁来核对？
 
-使用 Python 3.10+ 标准库，实测版本 3.13.9。若系统使用 `python3`，替换命令中的 `python` 即可。第一条命令联网查询[星光小站](https://xbgd.sanha2333.cn/)的物品名，第二条查看菜价查询参数，第三条离线检查刚生成的地图。
+**你决定是否公开。** 菜价、格连商店、寄售和求购都只在[星光小站](https://xbgd.sanha2333.cn/submit)发布社区信息，不会在游戏里买卖物品。
 
-```bash
-python scripts/petit_helper.py catalog --query 小麦
-python scripts/petit_helper.py veg --help
-python scripts/petit_helper.py petitmaker --inspect-map garden-map.json
-```
+1. **先看草稿。** 云果直接看原图，不调用额外识图服务，不把截图上传到站点。只有你明确要求时才会在本机保存星空码，随时可要求更新或清除。
+2. **逐张确认。** 发布后星空码和填入的资料可能公开。请先核对每组内容，涉及好友要征得本人同意。只有你明确同意发布这张表，云果才会去填网页。
+3. **再看一遍原图。** 点击发布前，另一位只读助手独立对照原图或原文、网页截图和实际填入的值。看不清、内容改变、复核超时或缺少第二位助手，都会停止自动发布。结果不明时先查“我的发布”，不要重复发。
 
-- **行情**。用 `veg` 查菜价，`shop` 查格连商店，`consignment` 查寄售，`wanted` 查求购。按需查询，玩家发布的信息可能过期。请遵守[平台条款](https://xbgd.sanha2333.cn/legal)，勿批量转载或公开他人标识。
+[平台条款](https://xbgd.sanha2333.cn/legal) · [发帖与隐私说明](docs/posting.md) · [给安装助手的技术指南](docs/guide.md)
 
-- **百科**。请手动打开 [Gameta 中文百科](https://gameta.gg/petit-planet/zh-hans/)。按[服务条款第 3、4 节](https://gameta.gg/terms/)，自动访问及 AI 用途须先获相应书面许可。`wiki` 和 `wiki-page` 默认不发请求。只有已获许可的使用者才可用 `--gameta-permission` 确认，该参数不授予权限。
+## 来源与署名
 
-## 从游戏截图或文字整理社区帖子
+封面参考[官网友邻「云果」](https://planet.hoyoverse.com/zh-cn/home?tab=1)，由 OpenAI 图像模型为 AusertDream 的项目创作并编辑。插图与项目均为非官方同人创作。
 
-> “云果，看这张图，把我要寄售的物品和数量按好友分组。先给我预览，别发。”
->
-> “我想求购迎春花抽纸盒，先帮我查有没有人也在求购。”
-
-第二句先用 `python scripts/petit_helper.py wanted --query 迎春花抽纸盒` 查询。查询、起草和公开发布是三个不同操作。[星光小站发布页](https://xbgd.sanha2333.cn/submit)只发社区信息，不会在游戏内下单。
-
-- **求购物品** 每张表只能填一件，最多 15 字，必填星空码。可附昵称、9 位 UID、米游社帖子链接或数字 ID。没有数量和价格栏。
-- **寄售物品** 逐件列名称和明确数量。**格连商店** 只列商品名。**今日菜价** 只报页面当日预设作物及单价。这三类支持每表最多 60 组。
-- **截图只由两个 Agent 直接查看**。不用 OCR 或网站识图，不上传截图到站点。看不清先问。公开前须逐表确认，填好网页后由独立只读 Agent 对照原始凭据与最终表单，不一致、缺少复核或已过期就停。
-- 默认不保存星空码。本人指定后使用 `python scripts/starpost.py code set` 保存或更新，`code get` 脱敏查看，`code clear` 清除。私人草稿和配置都放在仓库外。
-
-按[四类示例和复核操作](docs/posting.md)创建私有草稿，运行 `python scripts/starpost.py preview ../private/draft.json` 离线预览。实际网页填报另需 Chrome、Playwright 及可启动独立线程的宿主。请遵守[平台规则](https://xbgd.sanha2333.cn/legal)，不得发布广告、现实交易或未经同意的他人信息。
-
-## 作为 Agent 技能使用
-
-仓库名为 `petit-planet-helper`。为兼容原有安装，[SKILL.md](SKILL.md) 的技能标识仍为 `petit-planet-advisor`。在支持本地技能的客户端导入项目目录，保留脚本、示例和许可文件。若客户端要求目录名匹配标识，可在克隆时直接指定目录名，以下命令与前面的克隆命令二选一。
-
-```bash
-git clone https://github.com/AusertDream/petit-planet-helper.git petit-planet-advisor
-```
-
-> 云果，按 docs/garden.json 在禾夏做一座银杏水院。另存地图，告诉我每一步是否成功、哪些区块接近上限。
-
-## 许可与署名
-
-原创指令、Python 代码、文档文字及示例采用 [Apache-2.0](LICENSE) 宽松许可。打包的 [PetitMaker](https://github.com/Stry233/PetitMaker) 代码另受 [FSL-1.1-ALv2](licenses/PetitMaker-LICENSE.txt) 约束，限制竞争性商业用途。地图模板、角色、图片和外部站点内容另有权利归属。分发前请阅读 [NOTICE](NOTICE) 和[来源核对记录](docs/sources.md)。
+原创代码和文字使用 [Apache-2.0](LICENSE)。随附的 [PetitMaker](https://github.com/Stry233/PetitMaker) 代码受 [FSL-1.1-ALv2](licenses/PetitMaker-LICENSE.txt) 约束，限制竞争性商业用途。角色、图像、地图模板与外部内容另有权利归属。[署名声明](NOTICE) · [来源与许可核对](docs/sources.md)
 
 Copyright © COGNOSPHERE. All Rights Reserved. Other properties and any right, title, and interest thereof and therein (intellectual property rights included) not derived from 《星布谷地》 belong to their respective owners.

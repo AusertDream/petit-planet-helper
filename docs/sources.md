@@ -33,8 +33,12 @@ No open code or dataset license was established for XingGuang Station or Gameta.
 
 ## 图像 · Image credits
 
-[云果插图](images/yunguo.png)由 OpenAI 图像模型为 AusertDream 的云果小助手项目生成。参考[官网友邻页的种植家云果](https://planet.hoyoverse.com/zh-cn/home?tab=1)，重新设计耳麦和桌面地图场景。非官方同人作品，无官方合作或背书。两张示例图由本项目在本地运行 CLI 后用浏览器截取，展示程序原始标准输出。未使用游戏截图或玩家存档。
+[云果插图](images/yunguo.png)由 OpenAI 图像模型为 AusertDream 的云果小助手项目生成。参考[官网友邻页的种植家云果](https://planet.hoyoverse.com/zh-cn/home?tab=1)，重新设计耳麦和桌面地图场景。非官方同人作品，无官方合作或背书。技术指南里的两张命令截图由本项目在本地运行 CLI 后用浏览器截取，展示程序原始标准输出。未使用游戏截图或玩家存档。
 
-Unofficial AI-generated fan art for AusertDream's project, based on Yunguo from the linked character page. The other images show live CLI output in a local viewer. No license to the character or third-party material is conveyed. The [global fan guidance](https://planet.hoyoverse.com/zh-cn/news/168315) excludes the mainland China Simplified Chinese and Japan Japanese releases. Check the applicable regional terms before reuse.
+Unofficial AI-generated fan art for AusertDream's project, based on Yunguo from the linked character page. The technical guides show CLI output captured in a local viewer. No license to the character or third-party material is conveyed. The [global fan guidance](https://planet.hoyoverse.com/zh-cn/news/168315) excludes the mainland China Simplified Chinese and Japan Japanese releases. Check the applicable regional terms before reuse.
+
+[首页横幅](images/yunguo-banner.png)由 OpenAI 图像模型基于上述插图编辑。两种语言的[寄售草稿](images/draft.png)和[银杏水院](images/garden.png)是本项目排版的对话演示，头像取自同人插图。数量取自[虚构草稿](posting.md)的本地预览，位置与负载取自运行[造景步骤](garden.json)后的地图和报告。图中水池是布局示意。未使用私人会话、玩家资料或游戏实拍，未向社区发帖。
+
+OpenAI image generation adapted the original fan illustration for the cover. The project designed the [draft](images/draft-en.png) and [garden](images/garden-en.png) demos using a fictional local preview and the garden plan results. Their avatars use the original fan art. The pond is a sketch. These are not screenshots of chats or gameplay.
 
 Copyright © COGNOSPHERE. All Rights Reserved. Other properties and any right, title, and interest thereof and therein (intellectual property rights included) not derived from 《星布谷地》 belong to their respective owners.
