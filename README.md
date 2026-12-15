@@ -68,6 +68,21 @@ python scripts/petit_helper.py petitmaker --inspect-map garden-map.json
 
 - **百科**。请手动打开 [Gameta 中文百科](https://gameta.gg/petit-planet/zh-hans/)。按[服务条款第 3、4 节](https://gameta.gg/terms/)，自动访问及 AI 用途须先获相应书面许可。`wiki` 和 `wiki-page` 默认不发请求。只有已获许可的使用者才可用 `--gameta-permission` 确认，该参数不授予权限。
 
+## 从游戏截图或文字整理社区帖子
+
+> “云果，看这张图，把我要寄售的物品和数量按好友分组。先给我预览，别发。”
+>
+> “我想求购迎春花抽纸盒，先帮我查有没有人也在求购。”
+
+第二句先用 `python scripts/petit_helper.py wanted --query 迎春花抽纸盒` 查询。查询、起草和公开发布是三个不同操作。[星光小站发布页](https://xbgd.sanha2333.cn/submit)只发社区信息，不会在游戏内下单。
+
+- **求购物品** 每张表只能填一件，最多 15 字，必填星空码。可附昵称、9 位 UID、米游社帖子链接或数字 ID。没有数量和价格栏。
+- **寄售物品** 逐件列名称和明确数量。**格连商店** 只列商品名。**今日菜价** 只报页面当日预设作物及单价。这三类支持每表最多 60 组。
+- **截图只由两个 Agent 直接查看**。不用 OCR 或网站识图，不上传截图到站点。看不清先问。公开前须逐表确认，填好网页后由独立只读 Agent 对照原始凭据与最终表单，不一致、缺少复核或已过期就停。
+- 默认不保存星空码。本人指定后使用 `python scripts/starpost.py code set` 保存或更新，`code get` 脱敏查看，`code clear` 清除。私人草稿和配置都放在仓库外。
+
+按[四类示例和复核操作](docs/posting.md)创建私有草稿，运行 `python scripts/starpost.py preview ../private/draft.json` 离线预览。实际网页填报另需 Chrome、Playwright 及可启动独立线程的宿主。请遵守[平台规则](https://xbgd.sanha2333.cn/legal)，不得发布广告、现实交易或未经同意的他人信息。
+
 ## 作为 Agent 技能使用
 
 仓库名为 `petit-planet-helper`。为兼容原有安装，[SKILL.md](SKILL.md) 的技能标识仍为 `petit-planet-advisor`。在支持本地技能的客户端导入项目目录，保留脚本、示例和许可文件。若客户端要求目录名匹配标识，可在克隆时直接指定目录名，以下命令与前面的克隆命令二选一。

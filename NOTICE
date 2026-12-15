@@ -3,8 +3,9 @@ https://github.com/AusertDream/petit-planet-helper
 
 Original contributions
 ----------------------
-The original project instructions (SKILL.md), Python helper, README prose
-and example commands / docs/garden.json are offered under Apache-2.0.
+The original project instructions (SKILL.md), Python helpers, original tests,
+README and guide prose, example commands and docs/garden.json are offered
+under Apache-2.0.
 See LICENSE. This grant covers only the authors' own contributions.
 The license appendix contains the standard ASF example, not an attribution
 of this project to the ASF. No blanket license is offered for this tree.

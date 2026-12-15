@@ -1,0 +1,209 @@
+"""Playwright adapter. Only operate the ordinary visible form, never a write API."""
+import re
+import sys
+from starpost import TYPES, CROPS, Stop, need, validate
+
+URL = "https://xbgd.sanha2333.cn/submit"
+
+
+def history(home):
+    """Open the dedicated profile for manual checks. No automated interaction."""
+    need((home / "site-profile").is_dir(), "还没有本机发布浏览器记录")
+    if (home / "browserlib").is_dir():
+        sys.path.insert(0, str(home / "browserlib"))
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as pw:
+        context = pw.chromium.launch_persistent_context(home / "site-profile", channel="chrome", headless=False)
+        context.pages[0].goto("https://xbgd.sanha2333.cn/profile", wait_until="domcontentloaded")
+        context.wait_for_event("close", timeout=0)
+
+
+ORDER = {
+    "veg": ("code", "uid", "nickname"),
+    "shop": ("code", "uid", "nickname"),
+    "consignment": ("nickname", "code", "uid"),
+    "wanted": ("code", "nickname", "uid"),
+}
+LABELS = {"code": "星空码", "uid": "UID", "nickname": "昵称", "name": "物品名称",
+          "qty": "数量", "link": "米游社帖子链接"}
+# A second read in the capture phase closes the race between inspection and click.
+READ = """form => Array.from(form.querySelectorAll('input,textarea,select'), e=>({
+ label: (e.labels?.[0]?.textContent||'').replace(/\\s/g,''),
+ type:e.type, value:e.value, min:e.min||'', max:e.max||'',
+ visible: !!e.getClientRects().length && getComputedStyle(e).visibility==='visible',
+ disabled:e.disabled, valid:e.validity.valid
+}))"""
+
+
+def layout(post):
+    kind = post["type"]
+    for i, g in enumerate(post["groups"]):
+        for key in ORDER[kind]:
+            yield i, key, None, LABELS[key], g.get(key, "")
+        if kind == "veg":
+            prices = {a["name"]: a["price"] for a in g["items"]}
+            for name in CROPS:
+                yield i, "price", name, name, str(prices.get(name, ""))
+        else:
+            for j, item in enumerate(g["items"]):
+                yield i, "name", j, "求购物品" if kind == "wanted" else "物品名称", item["name"]
+                if kind == "consignment":
+                    yield i, "qty", j, "数量", str(item["qty"])
+            if kind == "wanted":
+                yield i, "link", None, LABELS["link"], g.get("link", "")
+            if kind == "shop":
+                yield i, "paste", None, "", ""
+
+
+def check_shape(spec, field):
+    _, key, _, label, _ = spec
+    typ = "textarea" if key == "paste" else "number" if key == "price" else "text"
+    need((field["type"] == typ or (key == "uid" and field["type"] == "number"))
+         and label in field["label"] and field["visible"] and not field["disabled"],
+         "表单字段、顺序或可见性已变，请手动核对")
+    if key == "price":
+        need((field["min"], field["max"]) == tuple(map(str, CROPS[label])), "作物范围变化")
+
+
+def decode(post, fields):
+    specs = list(layout(post))
+    need(len(specs) == len(fields), "表单多项或漏项")
+    groups = [{"items": []} for _ in post["groups"]]
+    for spec, field in zip(specs, fields):
+        i, key, index, _, expected = spec
+        check_shape(spec, field)
+        v = field["value"]
+        need(field["valid"] and v == expected, f"第 {i+1} 组 {key} 与授权不一致或无效")
+        g = groups[i]
+        if key == "price":
+            if v:
+                g["items"].append({"name": index, "price": int(v)})
+        elif key == "name":
+            g["items"].append({"name": v})
+        elif key == "qty":
+            g["items"][index]["qty"] = int(v)
+        elif v:
+            g[key] = v
+    return validate({"type": post["type"], "groups": groups})
+
+
+class Browser:
+    def __init__(self, home):
+        self.home = home
+
+    def __enter__(self):
+        if (self.home / "browserlib").is_dir():
+            sys.path.insert(0, str(self.home / "browserlib"))
+        from playwright.sync_api import sync_playwright
+        self.pw = sync_playwright().start()
+        try:
+            self.context = self.pw.chromium.launch_persistent_context(
+                self.home / "site-profile", channel="chrome", headless=True,
+                viewport={"width": 1280, "height": 1000}, accept_downloads=False)
+            self.page = self.context.new_page()
+            self.page.set_default_timeout(8000)
+            self.page.goto(URL, wait_until="domcontentloaded")
+            return self
+        except Exception:
+            self.pw.stop()
+            raise
+
+    def __exit__(self, *_):
+        try:
+            self.context.close()
+        finally:
+            self.pw.stop()
+
+    def ready(self, post):
+        need(self.page.url == URL and self.page.locator('main button[aria-pressed=true]').all_inner_texts()
+             == [TYPES[post["type"]]], "页面、选中类型或登录状态异常")
+        need(not self.page.locator('[role=dialog]:visible,iframe:visible,[aria-invalid=true]:visible').count(),
+             "存在验证、弹窗或字段错误，需本人处理")
+        need(self.form.get_by_role("heading", name="菜价信息" if post["type"] == "veg"
+                                      else TYPES[post["type"]], exact=True).count() == 1, "表单标题不符")
+        need(self.button.count() == 1 and self.button.inner_text().strip() in ("发布", "发布内容")
+             and self.button.is_visible() and self.button.is_enabled(), "发布按钮不可用")
+
+    def fill(self, post):
+        kind = post["type"]
+        main = self.page.locator("main")
+        main.get_by_role("button", name=TYPES[kind], exact=True).click()
+        self.form = main.locator("form#ticket-form")
+        self.button = self.form.locator("button[type=submit]")
+        self.form.get_by_label(re.compile("星空码")).first.wait_for()
+        self.page.wait_for_timeout(700)
+        self.ready(post)
+        # Never submit via Enter, an unrelated click or an unverified form event.
+        self.form.evaluate("""form => {
+          form.__permit=false;
+          form.addEventListener('submit', e=>{
+            if (!form.__permit) { e.preventDefault(); e.stopImmediatePropagation(); }
+            form.__permit=false;
+          },true)
+        }""")
+        for i, g in enumerate(post["groups"]):
+            if i:
+                self.form.locator("button[type=button]").filter(has_text=re.compile("再填一个")).click()
+            if kind in ("shop", "consignment"):
+                for _ in g["items"][1:]:
+                    self.form.locator("button[type=button]").filter(has_text="添加物品").nth(i).click()
+        inputs = self.form.locator("input,textarea,select")
+        specs = list(layout(post))
+        fields = self.form.evaluate(READ)
+        need(len(specs) == len(fields), "表单行数变化，未提交")
+        for i, (spec, field) in enumerate(zip(specs, fields)):
+            check_shape(spec, field)
+            need(not field["value"] or (spec[1] == "qty" and field["value"] == "10"),
+                 "页面已有预填内容，拒绝覆盖")
+            if spec[-1]:
+                el = inputs.nth(i)
+                el.fill(spec[-1])
+                el.blur()
+        # A hovered native textarea scrollbar can animate on an otherwise unchanged form.
+        self.page.mouse.move(0, 0)
+        self.page.wait_for_timeout(1200)
+        self.form.evaluate("""form=>{
+          form.__dirty=false;
+          for(const ev of ['input','change'])form.addEventListener(ev,()=>form.__dirty=true,true);
+        }""")
+
+    def read(self, post):
+        self.ready(post)
+        need(self.form.evaluate("f=>f.__dirty===false"), "表单已编辑，需重审")
+        fields = self.form.evaluate(READ)
+        return decode(post, fields), fields
+
+    def snapshot(self, post):
+        data, fields = self.read(post)
+        need(self.form.bounding_box()["height"] <= 14000, "表单过长，请拆成可看清的小批")
+        png = self.form.screenshot(animations="disabled", caret="hide")
+        need(self.read(post)[1] == fields, "截图期间表单变化")
+        return data, png
+
+    def submit(self, post):
+        data, fields = self.read(post)
+        need(data == post, "最终表单变化")
+        result = self.page.get_by_text(re.compile(r"^(?:发布成功|提交成功)[！!。]?$"))
+        need(not result.count(), "存在旧成功提示，无法可靠确认结果")
+        guard = """(btn,args) => {
+          const form=btn.form, read=READ_FIELDS;
+          btn.addEventListener('click', event=>{
+            const tabs=document.querySelectorAll('main button[aria-pressed=true]');
+            if(location.href!==args.url || form.__dirty!==false || btn.form!==form ||
+               tabs.length!==1 || tabs[0].innerText.trim()!==args.kind ||
+               JSON.stringify(read(form))!==JSON.stringify(args.fields) ||
+               document.querySelector('[role=dialog],iframe,[aria-invalid=true]')){
+              event.preventDefault(); event.stopImmediatePropagation(); return
+            }
+            form.__permit=true;
+          },{capture:true,once:true})
+        }""".replace("READ_FIELDS", READ)
+        self.button.evaluate(guard, {"fields": fields, "kind": TYPES[post["type"]], "url": URL})
+        self.button.click(timeout=3000)
+        try:
+            result.first.wait_for(state="visible", timeout=8000)
+            need(not self.page.get_by_text(re.compile("部分失败|发布失败|提交失败|未成功|重复发布")).count(),
+                 "结果包含失败信息，请检查我的发布")
+            return "页面提示成功。请到同一浏览器的我的发布核对各组，勿重复提交。"
+        except Exception:
+            raise Stop("未能确认全部成功。请核对我的发布，不要重试。") from None

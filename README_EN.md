@@ -68,6 +68,21 @@ python scripts/petit_helper.py petitmaker --inspect-map garden-map.json
 
 - **Wiki.** Open the [Chinese Gameta wiki](https://gameta.gg/petit-planet/zh-hans/) manually. [Sections 3–4](https://gameta.gg/terms/) require prior written permission for automation and AI use. By default, `wiki` and `wiki-page` make no requests. The `--gameta-permission` flag only records your confirmation for that invocation. It grants no rights.
 
+## Turn a screenshot or a message into a community notice
+
+Ask “Read my screenshot and group consignment items by friend. Preview only.” To search existing requests, use `python scripts/petit_helper.py wanted --query 小麦`. Neither action posts anything. The [community form](https://xbgd.sanha2333.cn/submit) does not trade items in the game.
+
+| Type | Fields and limits |
+| --- | --- |
+| wanted | One named item per form, up to 15 characters. Optional nickname, nine-digit UID and Miyoushe post URL or ID. No quantity or price. |
+| consignment | Item names with explicit quantities (1–99). |
+| shop | Item names only. |
+| veg | Prices for the site's current preset crops, subject to live bounds. |
+
+All groups need an eight-character alphanumeric Star Code with at least one letter. The last three forms allow up to 60 groups. Use the [private draft examples and review procedure](docs/posting.md) and run `python scripts/starpost.py preview ../private/draft.json`. Only save a code at the owner's explicit request with `python scripts/starpost.py code set`. Repeat to update, use `code get` for a masked check and `code clear` to remove it. Keep private drafts outside Git.
+
+Two agents view the original images directly. No OCR, site image recognition or screenshot upload to the site. Obtain explicit approval for each public form. After filling it, an independent read-only agent must compare every original image or source text with the actual screenshot and field values. Missing, unclear, changed or expired evidence blocks automatic posting. The website flow needs Chrome, Playwright and a host with distinct agent thread IDs. Respect the [site terms](https://xbgd.sanha2333.cn/legal). Do not post ads, real-money offers or others' information without consent. Check uncertain outcomes manually, never retry blindly.
+
 ## Use with an agent
 
 The repository is `petit-planet-helper`. Its [SKILL.md](SKILL.md) identifier remains `petit-planet-advisor` for existing installations. Import the project directory into a compatible client, keeping scripts, examples and license files together. If the folder must match the identifier, use this alternative clone command instead of the first one.
