@@ -1,8 +1,9 @@
 <h1 align="center"><img src="docs/images/yunguo-banner.png" width="100%" alt="云果小助手 · Yunguo Helper for Petit Planet"></h1>
 
-<p align="center"><strong>Yunguo Helper · An unofficial companion for Petit Planet</strong><br>
-Where can I sell my tomatoes? Who’s selling wheat? Would ginkgos look good by the pond?<br>
-Ask Yunguo in your own words or share a game screenshot.</p>
+<p align="center"><strong>Yunguo Helper · An unofficial AI agent for Petit Planet</strong><br>
+Yunguo finds players selling what you need or looking to buy what you have.<br>
+Skip the scrolling. Ask about today’s crop prices and what’s in Glenn’s shop.<br>
+Send a message or game screenshot. Yunguo can plan your island or post a sale listing with your approval.</p>
 
 <p align="center">
   <a href="SKILL.md"><img src="https://img.shields.io/badge/Agent_Skill-Yunguo-197467?style=flat-square" alt="Agent Skill · Yunguo"></a>

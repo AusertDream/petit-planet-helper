@@ -1,8 +1,9 @@
 <h1 align="center"><img src="docs/images/yunguo-banner.png" width="100%" alt="云果小助手 · 查菜价、发寄售信息、规划小岛"></h1>
 
-<p align="center"><strong>《星布谷地》非官方玩家助手</strong><br>
-今天的番茄去哪儿卖？仓库里的小麦怎么寄售？池边种几棵银杏好看？<br>
-把问题或游戏截图发给云果就行。</p>
+<p align="center"><strong>云果小助手｜《星布谷地》非官方 AI Agent</strong><br>
+谁在卖你想要的东西？谁在求购你手里的物品？云果帮你一起查。<br>
+查今日菜价、看格连商店卖什么，问云果就好，不用到处翻帖。<br>
+发一句话或一张游戏截图，云果能帮你规划小岛，也能在你确认后代发寄售帖。</p>
 
 <p align="center">
   <a href="SKILL.md"><img src="https://img.shields.io/badge/Agent_Skill-Yunguo-197467?style=flat-square" alt="Agent Skill · Yunguo"></a>
