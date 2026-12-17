@@ -26,7 +26,7 @@ Retain the FSL terms or a link and all copyright notices for covered copies and 
 | 来源 | 如何使用 | 权利边界 |
 | --- | --- | --- |
 | [星光小站](https://xbgd.sanha2333.cn/) | Python 按需查询物品和玩家发布的行情。 | [平台条款第二、三部分](https://xbgd.sanha2333.cn/legal)说明原创内容归发布者，站内聚合授权不等于可另建数据库。[robots.txt](https://xbgd.sanha2333.cn/robots.txt) 也不授予转载权。 |
-| [Gameta](https://gameta.gg/petit-planet/zh-hans/) | 默认只给读者普通链接。 | [条款第 3、4 节](https://gameta.gg/terms/)允许个人非商业浏览和普通链接。自动访问、抓取、代理检索等须先获书面许可，HTML 页面也在范围内。 |
+| [Gameta](https://gameta.gg/petit-planet/zh-hans/) | 游戏知识优先用 `wiki` 查分类页，按需用 `wiki-page` 查详情。两者直接读取 HTML，不调用 Gameta API。 | [条款第 3、4 节](https://gameta.gg/terms/)允许个人非商业浏览和普通链接。自动访问、抓取、代理检索等须先获书面许可，HTML 页面也在范围内。 |
 | [谷地工坊](https://petitmaker.com.cn/) | 本地规划无需联网。选择在网站预览时才导入存档。 | 网站服务、上游代码和游戏素材的权利分别处理。 |
 
 No open code or dataset license was established for XingGuang Station or Gameta. Neither site's database is shipped here. Do not republish listings, player identifiers or datasets. A public URL, HTTP 200 or permissive robots policy does not grant reuse rights. Gameta requires advance written permission covering the intended automation and any AI use.

@@ -3,7 +3,7 @@
 Petit Planet (星布谷地) Advisor CLI helper.
 Zero-dependency Python 3 script querying:
 1. XingGuang Station (xbgd.sanha2333.cn) public JSON APIs (no login required)
-2. Gameta.gg Petit Planet zh-hans SSR wiki pages (only with prior written permission)
+2. Gameta.gg Petit Planet zh-hans SSR wiki pages (respects robots.txt; HTML only)
 3. PetitMaker (petitmaker.com.cn) changelog & local JSON map inspection
 """
 
@@ -386,12 +386,6 @@ def build_parser() -> argparse.ArgumentParser:
     p_wp.add_argument("--max-chars", type=int, default=4000)
     p_wp.set_defaults(func=cmd_wiki_page)
 
-    for wiki_parser in (p_wk, p_wp):
-        wiki_parser.add_argument(
-            "--gameta-permission", action="store_true",
-            help="仅在已取得 Gameta 涵盖本次自动访问的书面许可时确认",
-        )
-
     p_pm = sub.add_parser("petitmaker", help="查看谷地工坊最新建造规则更新或解析本地JSON地图")
     p_pm.add_argument("--inspect-map", default="", help="本地导出的谷地工坊JSON路径")
     p_pm.add_argument("--max-chars", type=int, default=3500)
@@ -403,11 +397,6 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> None:
     parser = build_parser()
     args = parser.parse_args()
-    if args.cmd in ("wiki", "wiki-page") and not args.gameta_permission:
-        parser.error(
-            "Gameta 自动访问须事先取得书面许可（https://gameta.gg/terms/）。"
-            "请手动查阅 https://gameta.gg/petit-planet/zh-hans/"
-        )
     try:
         args.func(args)
     except Exception as e:

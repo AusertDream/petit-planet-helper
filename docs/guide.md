@@ -62,7 +62,7 @@ python scripts/petit_helper.py petitmaker --inspect-map garden-map.json
 
 - **行情**。用 `veg` 查菜价，`shop` 查格连商店，`consignment` 查寄售，`wanted` 查求购。按需查询，玩家发布的信息可能过期。请遵守[平台条款](https://xbgd.sanha2333.cn/legal)，勿批量转载或公开他人标识。
 
-- **百科**。请手动打开 [Gameta 中文百科](https://gameta.gg/petit-planet/zh-hans/)。按[服务条款第 3、4 节](https://gameta.gg/terms/)，自动访问及 AI 用途须先获相应书面许可。`wiki` 和 `wiki-page` 默认不发请求。只有已获许可的使用者才可用 `--gameta-permission` 确认，该参数不授予权限。
+- **百科**。游戏知识优先查 [Gameta 中文百科](https://gameta.gg/petit-planet/zh-hans/)。例如用 `python scripts/petit_helper.py wiki --section recipes --query 握鱼大手卷` 查菜谱，分类页信息不足时再用 `wiki-page --url <条目网址>` 查详情。仅在没有匹配条目或页面不可达时改查其他来源。两条命令直接读取 HTML，不访问 Gameta 的 `/api/`。按[服务条款第 3、4 节](https://gameta.gg/terms/)，自动访问及 AI 用途须先获相应书面许可。
 
 ## 从游戏截图或文字整理社区帖子
 

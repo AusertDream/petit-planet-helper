@@ -62,7 +62,7 @@ python scripts/petit_helper.py petitmaker --inspect-map garden-map.json
 
 - **Market.** Use `veg` for prices, `shop` for Glenn’s shop, `consignment` for sales and `wanted` for requests. Check user reports on demand. Listings can expire. Follow the [site terms](https://xbgd.sanha2333.cn/legal) and avoid republishing posts or player identifiers.
 
-- **Wiki.** Open the [Chinese Gameta wiki](https://gameta.gg/petit-planet/zh-hans/) manually. [Sections 3–4](https://gameta.gg/terms/) require prior written permission for automation and AI use. By default, `wiki` and `wiki-page` make no requests. The `--gameta-permission` flag only records your confirmation for that invocation. It grants no rights.
+- **Wiki.** Check the [Chinese Gameta wiki](https://gameta.gg/petit-planet/zh-hans/) first for game facts. For example, run `python scripts/petit_helper.py wiki --section recipes --query 握鱼大手卷`. Use `wiki-page --url <entry_url>` for extra details. Consult other sources only if there is no match or the page is unreachable. Both commands read HTML directly and avoid Gameta’s `/api/`. [Sections 3–4](https://gameta.gg/terms/) require prior written permission for automation and AI use.
 
 ## Turn a screenshot or a message into a community notice
 

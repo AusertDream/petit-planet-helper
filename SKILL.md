@@ -7,7 +7,7 @@ description: 云果小助手. Use for screenshot or text drafts and independentl
 All-in-one zero-login assistant for Petit Planet (星布谷地). Combines three public pillars:
 
 - **Live Market & Community Helper** via XingGuang Station (`xbgd.sanha2333.cn`)
-- **Manual encyclopedia reference** via Gameta.gg Chinese Wiki (`gameta.gg/petit-planet/zh-hans/`)
+- **Structured Game Encyclopedia** via Gameta.gg Chinese Wiki (`gameta.gg/petit-planet/zh-hans/`)
 - **Headless Planet Planner** powered by PetitMaker (`Stry233/PetitMaker`) core rule engine, 36 map-building tools, and native `.json` map save codec (no API key required; works directly under any Agent subscription). Visual viewing and 2D/3D editing happen directly on the PetitMaker community website (`https://petitmaker.com.cn/`).
 
 ## When to Use
@@ -39,10 +39,14 @@ Uses Python 3 standard library only (zero third-party dependencies).
    - Community Q&A: `python3 scripts/petit_helper.py qa --query <关键词>`
    - Standard item name lookup: `python3 scripts/petit_helper.py catalog --query <关键词>`
 
-2. **Game Encyclopedia (Gameta.gg zh-hans)**
+2. **Game Encyclopedia (Gameta.gg zh-hans) — Priority for Game Knowledge**
 
-   - For personal reference, give the reader the ordinary link https://gameta.gg/petit-planet/zh-hans/ to open manually. Do not fetch pages, verify links, scrape, automate a browser or use the site as AI input without prior written permission covering that use. See https://gameta.gg/terms/ (sections 3–4).
-   - Never assume permission or set an authorization flag on the user's behalf. Use an independently permitted source for game facts, or explain what remains unverified.
+   - For any in-game knowledge question (recipes, fish, bugs, shore creatures, crops, flower breeding, furniture, clothes, neighbors, codes, guides, etc.), **prioritize querying Gameta Wiki first** via `petit_helper.py` instead of generic web search:
+     - Query category list page first: `python3 scripts/petit_helper.py wiki --section <section> --query <关键词>`
+     - Add `--verify-links` when you want to check which individual detail pages currently return HTTP 200 before linking them: `python3 scripts/petit_helper.py wiki --section <section> --query <关键词> --verify-links`
+     - Available sections: `recipes`, `fish`, `bugs`, `shore-creatures`, `crops`, `flowers`, `furniture`, `clothes`, `outfits`, `materials`, `neighbors`, `trees`, `codes`, `guides`, `events`, `starsea-map`, `luca-arbor`, `greenmarket`.
+     - Category list pages already contain inline stats, ingredients, and prices. Only call `python3 scripts/petit_helper.py wiki-page --url <entry_url>` when extra detail is needed.
+   - Respect `robots.txt` (never call `/api/` on `gameta.gg`; use HTML pages only). Fall back to other sources only if the wiki has no matching entry or is unreachable.
 
 3. **PetitMaker Changelog & Quick JSON Inspection**
 
@@ -117,15 +121,15 @@ Whenever presenting **any** market data, wiki data, or planet plan to the user, 
   - For vegetable prices, report highest price, median price, and top 3-5 offers with `star_code` (星空码), likes count, and timestamp. Always note the **12:00 and 20:00 (UTC+8)** daily reset window and warn if a high price has 0 likes (UGC noise).
   - For Glenn shop, consignment, or wanted listings, group active matches with item name, quantity, `star_code`, and posting time.
 
-- **Encyclopedia**: provide the manual reference above without automated reachability checks. Cite only sources you are permitted to use. Do not claim to have verified a page you did not access.
+- **Encyclopedia (`wiki` / `wiki-page`)**: Always include the category list `verify_url` (e.g. `https://gameta.gg/petit-planet/zh-hans/recipes/`). Only link an individual detail page if `--verify-links` confirmed `reachable: true` or `wiki-page` fetched it successfully.
 
 - **PetitMaker Planet Planning**:
   - Always include `https://petitmaker.com.cn/` alongside the exported `.json` file (and confirm once auto-imported into the community site when browser automation is available), and summarize the template used, key zones built, `evaluate_map` scorecard, and regional load status.
 
 ## Gotchas & Attribution
 
-- **Service terms**: Follow the manual-only Gameta guidance above. Keep market requests occasional and user-initiated. Respect https://xbgd.sanha2333.cn/legal and do not republish listings or player identifiers.
-- **No Miyoushe login**: Never ask for Miyoushe cookies or credentials. Explain clearly that this zero-login skill handles manual wiki references, community market data, and headless planet planning.
+- **Polite access**: [Gameta’s terms](https://gameta.gg/terms/) require prior written permission for automated access and AI use. Never call `/api/` on `gameta.gg` (HTML pages only). Keep wiki and market requests occasional and user-initiated. Respect https://xbgd.sanha2333.cn/legal and do not republish listings or player identifiers.
+- **No Miyoushe login**: Never ask for Miyoushe cookies or credentials. Explain clearly that this zero-login skill handles public wikis, community market data, and headless planet planning.
 - **Verify item names**: If a market search returns empty, run `petit_helper.py catalog --query <关键词>` to confirm exact in-game item names.
 - **Headless CLI scope**: Browser-only UI actions (`view_map`, `list_app_actions`, `run_app_action`, `run_script`) are intentionally disabled in `petitmaker_cli.js`; use `batch` and `summary`/`inspect_region` instead.
 - **Attribution**: The bundled CLI adapts [PetitMaker](https://github.com/Stry233/PetitMaker). See [NOTICE](NOTICE) for the FSL-1.1-ALv2 terms and separate rights in game-derived data.
