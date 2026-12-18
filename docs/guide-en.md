@@ -71,7 +71,7 @@ Ask “Read my screenshot and group consignment items by friend. Preview only.�
 | Type | Fields and limits |
 | --- | --- |
 | wanted | One named item per form, up to 15 characters. Optional nickname, nine-digit UID and Miyoushe post URL or ID. No quantity or price. |
-| consignment | Item names with explicit quantities (1–99). |
+| consignment | Item names with explicit quantities (1–99). Optional group `notes` (up to 40 UTF-16 units) and per-item `price` (integer 1–99,999,999). Omit unspecified keys. |
 | shop | Item names only. |
 | veg | Prices for the site's current preset crops, subject to live bounds. |
 

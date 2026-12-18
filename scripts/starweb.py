@@ -1,7 +1,7 @@
 """Playwright adapter. Only operate the ordinary visible form, never a write API."""
 import re
 import sys
-from starpost import TYPES, CROPS, Stop, need, validate
+from starpost import TYPES, CROPS, NOTES_LIMIT, SALE_PRICE, Stop, need, validate
 
 URL = "https://xbgd.sanha2333.cn/submit"
 
@@ -21,18 +21,21 @@ def history(home):
 ORDER = {
     "veg": ("code", "uid", "nickname"),
     "shop": ("code", "uid", "nickname"),
-    "consignment": ("nickname", "code", "uid"),
+    "consignment": ("nickname", "code", "uid", "notes"),
     "wanted": ("code", "nickname", "uid"),
 }
 LABELS = {"code": "星空码", "uid": "UID", "nickname": "昵称", "name": "物品名称",
-          "qty": "数量", "link": "米游社帖子链接"}
+          "notes": "备注", "link": "米游社帖子链接"}
+MAX_LENGTH = {"code": 8, "uid": 9, "name": 15, "qty": 2, "notes": NOTES_LIMIT}
 # A second read in the capture phase closes the race between inspection and click.
-READ = """form => Array.from(form.querySelectorAll('input,textarea,select'), e=>({
+READ_FIELD = """e=>({
  label: (e.labels?.[0]?.textContent||'').replace(/\\s/g,''),
  type:e.type, value:e.value, min:e.min||'', max:e.max||'',
  visible: !!e.getClientRects().length && getComputedStyle(e).visibility==='visible',
- disabled:e.disabled, valid:e.validity.valid
-}))"""
+ maxLength:e.maxLength, step:e.step||'', required:e.required,
+ disabled:e.disabled || e.readOnly, valid:e.validity.valid
+})"""
+READ = "form => Array.from(form.querySelectorAll('input,textarea,select'), " + READ_FIELD + ")"
 
 
 def layout(post):
@@ -49,20 +52,38 @@ def layout(post):
                 yield i, "name", j, "求购物品" if kind == "wanted" else "物品名称", item["name"]
                 if kind == "consignment":
                     yield i, "qty", j, "数量", str(item["qty"])
+                    yield i, "price", j, "寄售价", str(item.get("price", ""))
             if kind == "wanted":
                 yield i, "link", None, LABELS["link"], g.get("link", "")
             if kind == "shop":
                 yield i, "paste", None, "", ""
 
 
-def check_shape(spec, field):
+def check_shape(spec, field, kind):
     _, key, _, label, _ = spec
-    typ = "textarea" if key == "paste" else "number" if key == "price" else "text"
-    need((field["type"] == typ or (key == "uid" and field["type"] == "number"))
-         and label in field["label"] and field["visible"] and not field["disabled"],
-         "表单字段、顺序或可见性已变，请手动核对")
+    typ = "textarea" if key == "paste" else "text"
+    if key == "price" or (key == "uid" and kind == "veg"):
+        typ = "number"
+    if key == "uid":
+        label = "游戏UID" if kind in ("shop", "veg") else "种星人UID"
+    if key == "nickname" and kind == "wanted":
+        label = "游戏昵称"
+    # Ignore explanatory suffixes, not similarly named fields or changed constraints.
+    actual = re.split(r"[（(*]", field["label"], maxsplit=1)[0]
+    need(field["type"] == typ and actual == label and field["visible"] and not field["disabled"]
+         and field["maxLength"] == MAX_LENGTH.get(key, -1)
+         and field["required"] == (kind == "wanted" and key == "code"),
+         "表单字段、顺序、长度或可见性已变，请手动核对")
     if key == "price":
-        need((field["min"], field["max"]) == tuple(map(str, CROPS[label])), "作物范围变化")
+        bounds = SALE_PRICE if kind == "consignment" else CROPS[label]
+        need((field["min"], field["max"]) == tuple(map(str, bounds))
+             and field["step"] in ("", "1"), f"{label}价格范围或步长变化")
+
+
+def check_empty(spec, field, kind):
+    check_shape(spec, field, kind)
+    need(not field["value"] or (spec[1] == "qty" and field["value"] == "10"),
+         "页面已有预填内容，拒绝覆盖")
 
 
 def decode(post, fields):
@@ -71,17 +92,18 @@ def decode(post, fields):
     groups = [{"items": []} for _ in post["groups"]]
     for spec, field in zip(specs, fields):
         i, key, index, _, expected = spec
-        check_shape(spec, field)
+        check_shape(spec, field, post["type"])
         v = field["value"]
         need(field["valid"] and v == expected, f"第 {i+1} 组 {key} 与授权不一致或无效")
         g = groups[i]
-        if key == "price":
+        if key == "price" and post["type"] == "veg":
             if v:
                 g["items"].append({"name": index, "price": int(v)})
         elif key == "name":
             g["items"].append({"name": v})
-        elif key == "qty":
-            g["items"][index]["qty"] = int(v)
+        elif key in ("qty", "price"):
+            if v:
+                g["items"][index][key] = int(v)
         elif v:
             g[key] = v
     return validate({"type": post["type"], "groups": groups})
@@ -151,12 +173,13 @@ class Browser:
         specs = list(layout(post))
         fields = self.form.evaluate(READ)
         need(len(specs) == len(fields), "表单行数变化，未提交")
-        for i, (spec, field) in enumerate(zip(specs, fields)):
-            check_shape(spec, field)
-            need(not field["value"] or (spec[1] == "qty" and field["value"] == "10"),
-                 "页面已有预填内容，拒绝覆盖")
+        for spec, field in zip(specs, fields):
+            check_empty(spec, field, kind)
+        for i, spec in enumerate(specs):
             if spec[-1]:
                 el = inputs.nth(i)
+                # A previous edit (e.g. nickname) may have triggered autofill.
+                check_empty(spec, el.evaluate(READ_FIELD), kind)
                 el.fill(spec[-1])
                 el.blur()
         # A hovered native textarea scrollbar can animate on an otherwise unchanged form.

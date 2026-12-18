@@ -17,6 +17,8 @@ import unicodedata
 
 TYPES = {"veg": "今日菜价", "shop": "格连商店", "consignment": "寄售物品", "wanted": "求购物品"}
 CROPS = {"小麦": (6, 24), "番茄": (12, 48), "胡萝卜": (12, 48)}
+SALE_PRICE = (1, 99_999_999)
+NOTES_LIMIT = 40
 TTL = 300
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -115,11 +117,11 @@ def profile(home, action, value=None):
     return code(protect(p.read_bytes(), True).decode())
 
 
-def word(value, title):
+def word(value, title, limit=15):
     need(isinstance(value, str) and value and value.strip() == value
-         and len(value.encode("utf-16-le")) <= 30
          and all(unicodedata.category(c)[0] != "C" for c in value)
-         and not re.search(r"[<>]|https?://", value, re.I), title + "须为 1–15 字，不含控制符或网址")
+         and len(value.encode("utf-16-le")) <= 2 * limit
+         and not re.search(r"[<>]|https?://", value, re.I), title + f"须为 1–{limit} 个 UTF-16 单元，不含控制符或网址")
     return value
 
 
@@ -131,6 +133,8 @@ def validate(post, home=None):
     seen = set()
     for g in groups:
         allowed = {"code", "nickname", "uid", "items"} | ({"link"} if kind == "wanted" else set())
+        if kind == "consignment":
+            allowed.add("notes")
         need(type(g) is dict and {"code", "items"} <= set(g) <= allowed, "组字段不符")
         if g["code"] == "@me" and home is not None:
             g["code"] = profile(home, "get")
@@ -139,6 +143,8 @@ def validate(post, home=None):
         seen.add(key)
         if "nickname" in g:
             word(g["nickname"], "昵称")
+        if "notes" in g:
+            word(g["notes"], "寄售备注", NOTES_LIMIT)
         if "uid" in g:
             need(isinstance(g["uid"], str) and re.fullmatch("[0-9]{9}", g["uid"]), "UID 须为九位数字字符串")
         if "link" in g:
@@ -149,8 +155,9 @@ def validate(post, home=None):
              "须有物品，求购每表仅一个物品")
         names = set()
         for item in items:
-            fields = {"veg": {"price"}, "consignment": {"qty"}}.get(kind, set())
-            need(type(item) is dict and set(item) == {"name"} | fields, "物品字段不符，禁止填入站点不支持的价格或数量")
+            required = {"name"} | {"veg": {"price"}, "consignment": {"qty"}}.get(kind, set())
+            optional = {"price"} if kind == "consignment" else set()
+            need(type(item) is dict and required <= set(item) <= required | optional, "物品必填或选填字段不符")
             name = word(item["name"], "物品名")
             norm = unicodedata.normalize("NFKC", name).casefold()
             need(norm not in names, "组内物品重复")
@@ -160,6 +167,10 @@ def validate(post, home=None):
                 need(type(item["price"]) is int and lo <= item["price"] <= hi, "预设作物或单价范围不符")
             if kind == "consignment":
                 need(type(item["qty"]) is int and 1 <= item["qty"] <= 99, "寄售数量须明确填写为 1–99 的整数")
+                if "price" in item:
+                    lo, hi = SALE_PRICE
+                    need(type(item["price"]) is int and lo <= item["price"] <= hi,
+                         f"寄售价须为 {lo}–{hi} 的整数，不填请省略 price")
     if kind == "veg":
         for g in groups:
             g["items"].sort(key=lambda item: list(CROPS).index(item["name"]))

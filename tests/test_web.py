@@ -25,15 +25,20 @@ function input(label, type='text', attrs=''){
 }
 function group(kind){
  const e=document.createElement('section');
- const c=input('星空码'), n=input('昵称'), u=input('UID');
+ const c=input('星空码 *','text','maxlength=8'+(kind=='求购物品'?' required':''));
+ const n=input(kind=='求购物品'?'游戏昵称':'昵称（选填）');
+ const u=input(['今日菜价','格连商店'].includes(kind)?'游戏 UID':'种星人 UID',
+               kind=='今日菜价'?'number':'text','maxlength=9');
  e.innerHTML=kind=='寄售物品'?n+c+u:kind=='求购物品'?c+n+u:c+u+n;
  if(kind=='今日菜价'){
    for(const name of ['小麦','番茄','胡萝卜'])e.innerHTML+=input(name,'number',
      name=='小麦'?'min=6 max=24':'min=12 max=48');
  }else if(kind=='求购物品'){
-   e.innerHTML+=input('求购物品')+input('米游社帖子链接');
+   e.innerHTML+=input('求购物品 *（限15字）','text','maxlength=15')+input('米游社帖子链接');
  }else{
-   const row=input('物品名称')+(kind=='寄售物品'?input('数量','text','value=10'):'');
+   if(kind=='寄售物品')e.innerHTML+=input('备注（选填，40字内）','text','maxlength=40');
+   const row=input('物品名称','text','maxlength=15')+(kind=='寄售物品'?
+     input('数量','text','value=10 maxlength=2')+input('寄售价','number','min=1 max=99999999'):'');
    e.innerHTML+='<div>'+row+'</div><button type=button>+ 添加物品</button>'+
     (kind=='格连商店'?'<textarea></textarea>':'');
    e.querySelector('button').onclick=()=>e.querySelector('div').insertAdjacentHTML('beforeend',row);
@@ -86,6 +91,9 @@ class Offline(unittest.TestCase):
                 p["groups"].append(sample(kind, "FAKE8XYZ")["groups"][0])
                 items = p["groups"][1]["items"]
                 items.append(dict(items[0], name="番茄"))
+                if kind == "consignment":
+                    p["groups"][1]["notes"] = "物品在见面礼"
+                    items[1]["price"] = 99999999
             else:
                 p["groups"][0].update(nickname="虚构", link="123", uid="000000001")
             a.fill(p)
@@ -108,6 +116,34 @@ class Offline(unittest.TestCase):
                     sp.gate(a, draft, home, batch, 1, sp.approval(batch, 1))
                 self.assertEqual(a.page.evaluate("window.calls"), 1)
                 self.assertFalse(list(home.glob("review-*")))
+
+    def test_sale_readback_and_tampering(self):
+        a = self.mock()
+        post = sample("consignment")
+        group = post["groups"][0]
+        group["notes"] = "物品在见面礼"
+        group["items"].append(dict(name="番茄", qty=1, price=1))
+        a.fill(post)
+        actual, rows = a.read(post)
+        self.assertEqual(actual, post)
+        self.assertEqual([r["value"] for r in rows][3:], ["物品在见面礼", "小麦", "8", "", "番茄", "1", "1"])
+        for idx, value in [(3, "其他备注"), (6, "25"), (9, "")]:
+            el = a.form.locator("input").nth(idx)
+            el.evaluate("(e,v)=>e.value=v", value)
+            self.assertRaises(sp.Stop, a.read, post)
+            el.evaluate("(e,v)=>e.value=v", rows[idx]["value"])
+        self.assertEqual(a.page.evaluate("window.calls"), 0)
+
+    def test_sale_refuses_autofill(self):
+        a = self.mock()
+        a.page.evaluate("""document.addEventListener('input', () => {
+          document.querySelector('input[maxlength="40"]').value='已有备注'
+        }, {once:true})""")
+        post = sample("consignment")
+        post["groups"][0]["notes"] = "新备注"
+        self.assertRaises(sp.Stop, a.fill, post)
+        self.assertEqual(a.form.get_by_label("备注").input_value(), "已有备注")
+        self.assertEqual(a.page.evaluate("window.calls"), 0)
 
     def test_edited_even_if_restored(self):
         a = self.mock()

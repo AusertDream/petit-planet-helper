@@ -26,10 +26,19 @@ def sample(kind="wanted", star="TEST7ABC"):
 def fields(post):
     values = []
     for i, k, j, label, value in web.layout(post):
-        lo, hi = sp.CROPS[label] if k == "price" else ("", "")
+        kind = post["type"]
+        lo, hi = (1, 99999999) if label == "寄售价" else sp.CROPS.get(label, ("", ""))
+        typ = {"price": "number", "paste": "textarea"}.get(k, "text")
+        if k == "uid":
+            label = "游戏UID" if kind in ("veg", "shop") else "种星人UID"
+            if kind == "veg":
+                typ = "number"
+        if k == "nickname" and kind == "wanted":
+            label = "游戏昵称"
         values.append(dict(label=label, value=value, visible=True, disabled=False, valid=True,
-                           min=str(lo), max=str(hi),
-                           type={"price": "number", "paste": "textarea"}.get(k, "text")))
+                           min=str(lo), max=str(hi), type=typ, step="",
+                           required=kind == "wanted" and k == "code",
+                           maxLength={"code": 8, "uid": 9, "name": 15, "qty": 2, "notes": 40}.get(k, -1)))
     return values
 
 
@@ -81,6 +90,68 @@ class Tests(unittest.TestCase):
             self.assertRaises(sp.Stop, web.decode, p, fields(swapped))
             other["items"].append(item)
             self.assertRaises(sp.Stop, sp.validate, p)
+
+    def test_consignment_optional_values(self):
+        p = sample("consignment")
+        g = p["groups"][0]
+        item = g["items"][0]
+        g["notes"] = "树" * 38 + "🌱"
+        for price in (1, 99999999):
+            item["price"] = price
+            self.assertEqual(web.decode(p, fields(p)), p)
+        for bad in (None, 0, -1, True, 1.5, "25", "", 100000000):
+            item["price"] = bad
+            self.assertRaises(sp.Stop, sp.validate, p)
+        del item["price"]
+        self.assertEqual(web.decode(p, fields(p)), p)
+        for bad in (None, 1, "", " 备注", "a\nb", "树"*39 + "🌱", "字"*41, "https://example.org"):
+            g["notes"] = bad
+            self.assertRaises(sp.Stop, sp.validate, p)
+        for kind in ("veg", "shop", "wanted"):
+            other = sample(kind)
+            other["groups"][0]["notes"] = "备注"
+            self.assertRaises(sp.Stop, sp.validate, other)
+        for change in ({"items": [{"name": "小麦", "price": 2}]}, {"price": 3},
+                       {"items": [{"name": "小麦", "qty": 1, "notes": "错层"}]}):
+            other = sample("consignment")
+            other["groups"][0].update(change)
+            self.assertRaises(sp.Stop, sp.validate, other)
+
+    def test_consignment_shape_and_readback(self):
+        p = sample("consignment")
+        rows = fields(p)
+        self.assertEqual([r["value"] for r in rows], ["", "TEST7ABC", "", "", "小麦", "8", ""])
+        for idx, change in [(3, dict(value="预填")), (3, dict(maxLength=41)), (3, dict(type="number")),
+                            (6, dict(label="数量")), (6, dict(type="text")), (6, dict(value="15")),
+                            (6, dict(min="0")), (6, dict(max="100000000")), (6, dict(step="any")),
+                            (6, dict(required=True)), (6, dict(valid=False))]:
+            dirty = copy.deepcopy(rows)
+            dirty[idx].update(change)
+            self.assertRaises(sp.Stop, web.decode, p, dirty)
+        self.assertRaises(sp.Stop, web.decode, p, rows[:3] + rows[4:6])
+
+    def test_consignment_review_and_duplicate(self):
+        p = sample("consignment")
+        g = p["groups"][0]
+        g["notes"] = "演示备注"
+        g["items"][0]["price"] = 25
+        batch = dict(self.batch, posts=[p])
+        case = dict(self.case, actual=p, approval=sp.approval(batch, 1))
+        obs = dict(self.observation, original=p, form=p)
+        sp.receipt(self.home, case, obs, "b"*36)
+        sp.reserve(self.home, p)
+        for field in ("notes", "price"):
+            changed = copy.deepcopy(p)
+            group = changed["groups"][0]
+            del (group if field == "notes" else group["items"][0])[field]
+            self.assertNotEqual(case["approval"], sp.approval(dict(batch, posts=[changed]), 1))
+            self.assertRaises(sp.Stop, sp.receipt, self.home, case, dict(obs, form=changed), "b"*36)
+            self.assertRaises(sp.Stop, sp.reserve, self.home, changed)
+        with contextlib.redirect_stdout(io.StringIO()) as buf:
+            sp.preview(batch)
+        self.assertIn("notes", buf.getvalue())
+        self.assertIn('"price": 25', buf.getvalue())
+        self.assertNotIn("演示备注", buf.getvalue())
 
     def test_wanted_separate_and_optional(self):
         g = self.post["groups"][0]
