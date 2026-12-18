@@ -182,9 +182,12 @@ class Browser:
                 check_empty(spec, el.evaluate(READ_FIELD), kind)
                 el.fill(spec[-1])
                 el.blur()
+        # Wait briefly for any async item-name autocomplete popover, then click the form heading to dismiss it.
+        self.page.wait_for_timeout(800)
+        self.form.get_by_role("heading", name="菜价信息" if kind == "veg" else TYPES[kind], exact=True).click()
         # A hovered native textarea scrollbar can animate on an otherwise unchanged form.
         self.page.mouse.move(0, 0)
-        self.page.wait_for_timeout(1200)
+        self.page.wait_for_timeout(600)
         self.form.evaluate("""form=>{
           form.__dirty=false;
           for(const ev of ['input','change'])form.addEventListener(ev,()=>form.__dirty=true,true);

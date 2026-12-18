@@ -117,6 +117,62 @@ class Offline(unittest.TestCase):
                 self.assertEqual(a.page.evaluate("window.calls"), 1)
                 self.assertFalse(list(home.glob("review-*")))
 
+    def test_sale_dismisses_async_item_dialog(self):
+        a = self.mock()
+        post = sample("consignment")
+        post["groups"][0]["items"][0]["name"] = "菠萝"
+        a.page.evaluate("""() => {
+          window.events = [];
+          const form = document.querySelector('#ticket-form');
+          form.addEventListener('input', e => {
+            if (e.target.value !== '菠萝') return;
+            setTimeout(() => {
+              const panel = document.createElement('div');
+              panel.setAttribute('role', 'dialog');
+              panel.setAttribute('aria-label', '选择物品名称');
+              panel.textContent = '菠萝种子';
+              document.body.append(panel);
+              window.events.push('opened');
+              form.querySelector('h3').addEventListener('click', () => {
+                panel.remove();
+                window.events.push('dismissed');
+              }, {once:true});
+            }, 250);
+          });
+        }""")
+        a.fill(post)
+        self.assertEqual(a.page.evaluate("window.events"), ["opened", "dismissed"])
+        self.assertEqual(a.page.locator('[role=dialog]').count(), 0)
+        a.ready(post)
+        self.assertEqual(a.read(post)[0], post)
+        self.assertEqual(a.page.evaluate("window.calls"), 0)
+        a.submit(post)
+        self.assertEqual(a.page.evaluate("window.calls"), 1)
+
+    def test_unresolved_dialog_or_challenge_blocks_submission(self):
+        a = self.mock()
+        post = sample("consignment")
+        a.fill(post)
+        for markup in ('<div role="dialog" aria-label="选择物品名称">菠萝种子</div>',
+                       '<div role="dialog">请完成验证</div>', '<iframe src="about:blank"></iframe>'):
+            with self.subTest(markup=markup):
+                a.page.evaluate("html => document.body.insertAdjacentHTML('beforeend', html)", markup)
+                self.assertRaises(sp.Stop, a.read, post)
+                self.assertRaises(sp.Stop, a.submit, post)
+                self.assertEqual(a.page.evaluate("window.calls"), 0)
+                a.page.locator('[role=dialog],iframe').evaluate("e => e.remove()")
+
+    def test_dialog_opened_at_click_blocks_submission(self):
+        a = self.mock()
+        post = sample("consignment")
+        a.fill(post)
+        a.page.evaluate("""document.addEventListener('click', () => {
+          document.body.insertAdjacentHTML('beforeend', '<div role="dialog">请完成验证</div>')
+        }, {capture:true, once:true})""")
+        self.assertRaises(sp.Stop, a.submit, post)
+        self.assertEqual(a.page.locator('[role=dialog]').count(), 1)
+        self.assertEqual(a.page.evaluate("window.calls"), 0)
+
     def test_sale_readback_and_tampering(self):
         a = self.mock()
         post = sample("consignment")
