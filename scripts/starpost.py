@@ -14,11 +14,13 @@ import sys
 import tempfile
 import time
 import unicodedata
+from datetime import datetime, timedelta, timezone
 
 TYPES = {"veg": "今日菜价", "shop": "格连商店", "consignment": "寄售物品", "wanted": "求购物品"}
 CROPS = {"小麦": (6, 24), "番茄": (12, 48), "胡萝卜": (12, 48)}
 SALE_PRICE = (1, 99_999_999)
 NOTES_LIMIT = 40
+BEIJING = timezone(timedelta(hours=8))
 TTL = 300
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -258,20 +260,41 @@ def verify(case, token, key, current, current_shot, batch):
          and fingerprint(current_shot) == case["shot_hash"], "授权、证据或表单变化，需重新复核")
 
 
+def attempt_expiry(kind, now):
+    """Exclusive end of this claim, as a Unix timestamp."""
+    local = datetime.fromtimestamp(now, BEIJING)
+    midnight = local.replace(hour=0, minute=0, second=0, microsecond=0)
+    tomorrow = (midnight + timedelta(days=1)).timestamp()
+    if kind == "veg":
+        for hour in (12, 20):
+            if local.hour < hour:
+                return midnight.replace(hour=hour).timestamp()
+    elif kind in ("consignment", "wanted"):
+        return min(now + 2 * 3600, tomorrow)
+    return tomorrow
+
+
 def reserve(home, post):
-    # One atomic claim per notice item, even when groups are reordered or split.
     db = sqlite3.connect(home / "attempts.sqlite")
     try:
         with db:
-            db.execute("CREATE TABLE IF NOT EXISTS attempts (id TEXT PRIMARY KEY)")
+            # Serialize first-use migration and the entire form, including expiry checks.
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("CREATE TABLE IF NOT EXISTS attempts (id TEXT PRIMARY KEY, expires_at REAL NOT NULL)")
+            if "expires_at" not in {row[1] for row in db.execute("PRAGMA table_info(attempts)")}:
+                # Legacy digests have no timestamp. Expire them without rotating the salt.
+                db.execute("ALTER TABLE attempts ADD COLUMN expires_at REAL NOT NULL DEFAULT 0")
             db.execute("CREATE TABLE IF NOT EXISTS salt (id INTEGER PRIMARY KEY, value BLOB)")
             db.execute("INSERT OR IGNORE INTO salt VALUES(1,?)", (secrets.token_bytes(32),))
             salt = db.execute("SELECT value FROM salt WHERE id=1").fetchone()[0]
+            now = time.time()
+            expires_at = attempt_expiry(post["type"], now)
+            db.execute("DELETE FROM attempts WHERE expires_at <= ?", (now,))
             for entry in entries(post):
                 digest = hmac.digest(salt, canonical(entry), "sha256").hex()
-                db.execute("INSERT INTO attempts VALUES(?)", (digest,))
+                db.execute("INSERT INTO attempts (id, expires_at) VALUES (?, ?)", (digest, expires_at))
     except sqlite3.IntegrityError:
-        raise Stop("存在已尝试或结果不明的同类同码物品，先检查我的发布，禁止自动重试") from None
+        raise Stop("当前防重时段内已尝试发布同类同码物品，请先检查我的发布，禁止自动重试") from None
     finally:
         db.close()
 
