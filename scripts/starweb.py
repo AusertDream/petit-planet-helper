@@ -88,9 +88,19 @@ def check_empty(spec, field, kind):
 
 def decode(post, fields):
     specs = list(layout(post))
-    need(len(specs) == len(fields), "表单多项或漏项")
     groups = [{"items": []} for _ in post["groups"]]
-    for spec, field in zip(specs, fields):
+    pos = 0
+    for spec in specs:
+        # Shop groups auto-append one blank trailing item input once the last item is filled.
+        if post["type"] == "shop" and spec[1] == "paste" and pos < len(fields):
+            cand = fields[pos]
+            if cand["type"] == "text" and re.split(r"[（(*]", cand["label"], maxsplit=1)[0] == "物品名称":
+                check_empty((spec[0], "name", None, "物品名称", ""), cand, "shop")
+                need(cand["valid"], "格连商店自动空行无效")
+                pos += 1
+        need(pos < len(fields), "表单多项或漏项")
+        field = fields[pos]
+        pos += 1
         i, key, index, _, expected = spec
         check_shape(spec, field, post["type"])
         v = field["value"]
@@ -106,6 +116,7 @@ def decode(post, fields):
                 g["items"][index][key] = int(v)
         elif v:
             g[key] = v
+    need(pos == len(fields), "表单多项或漏项")
     return validate({"type": post["type"], "groups": groups})
 
 
@@ -175,9 +186,15 @@ class Browser:
         need(len(specs) == len(fields), "表单行数变化，未提交")
         for spec, field in zip(specs, fields):
             check_empty(spec, field, kind)
+        offset = 0
         for i, spec in enumerate(specs):
+            if kind == "shop" and spec[1] == "paste":
+                cand = inputs.nth(i + offset).evaluate(READ_FIELD)
+                if cand["type"] == "text" and re.split(r"[（(*]", cand["label"], maxsplit=1)[0] == "物品名称":
+                    check_empty((spec[0], "name", None, "物品名称", ""), cand, "shop")
+                    offset += 1
             if spec[-1]:
-                el = inputs.nth(i)
+                el = inputs.nth(i + offset)
                 # A previous edit (e.g. nickname) may have triggered autofill.
                 check_empty(spec, el.evaluate(READ_FIELD), kind)
                 el.fill(spec[-1])

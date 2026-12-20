@@ -41,6 +41,13 @@ function group(kind){
      input('数量','text','value=10 maxlength=2')+input('寄售价','number','min=1 max=99999999'):'');
    e.innerHTML+='<div>'+row+'</div><button type=button>+ 添加物品</button>'+
     (kind=='格连商店'?'<textarea></textarea>':'');
+   if(kind=='格连商店' && window.autoShopRow){
+     const items=e.querySelector('div');
+     items.oninput=event=>{
+       if(event.target.value && event.target===items.lastElementChild.querySelector('input'))
+         items.insertAdjacentHTML('beforeend',row);
+     };
+   }
    e.querySelector('button').onclick=()=>e.querySelector('div').insertAdjacentHTML('beforeend',row);
  }
  groups.append(e);
@@ -116,6 +123,44 @@ class Offline(unittest.TestCase):
                     sp.gate(a, draft, home, batch, 1, sp.approval(batch, 1))
                 self.assertEqual(a.page.evaluate("window.calls"), 1)
                 self.assertFalse(list(home.glob("review-*")))
+
+    def test_shop_auto_tail_single_and_multiple_groups(self):
+        for sizes in [(14,), (2, 1, 3)]:
+            with self.subTest(sizes=sizes):
+                a = self.mock()
+                a.page.evaluate("window.autoShopRow=true")
+                post = dict(type="shop", groups=[
+                    dict(code=f"FAKE{i}XYZ", items=[dict(name=f"商品{i}-{j}") for j in range(size)])
+                    for i, size in enumerate(sizes)
+                ])
+                a.fill(post)
+                actual, rows = a.read(post)
+                self.assertEqual(actual, post)
+                self.assertEqual(web.decode(post, rows), post)
+                self.assertEqual(len(rows), len(list(web.layout(post))) + len(sizes))
+                tails = [rows[i-1] for i, r in enumerate(rows) if r["type"] == "textarea"]
+                self.assertEqual([(r["label"], r["value"]) for r in tails], [("物品名称", "")] * len(sizes))
+                self.assertEqual(a.page.evaluate("window.calls"), 0)
+                a.submit(post)
+                self.assertEqual(a.page.evaluate("window.calls"), 1)
+
+    def test_shop_rejects_unexpected_tail(self):
+        a = self.mock()
+        a.page.evaluate("window.autoShopRow=true")
+        post = sample("shop")
+        a.fill(post)
+        self.assertEqual(a.read(post)[0], post)
+        tail = a.form.locator("section div input").last
+        for change in ("e.value='未授权商品'", "e.setCustomValidity('无效')",
+                       "e.maxLength=16", "e.parentNode.after(e.parentNode.cloneNode(true))"):
+            with self.subTest(change=change):
+                # Change the DOM without input events so readback itself must catch it.
+                tail.evaluate("e => { " + change + " }")
+                self.assertRaises(sp.Stop, web.decode, post, a.form.evaluate(web.READ))
+                self.assertRaises(sp.Stop, a.read, post)
+                self.assertRaises(sp.Stop, a.submit, post)
+                self.assertEqual(a.page.evaluate("window.calls"), 0)
+                tail.evaluate("e => { e.value=''; e.setCustomValidity(''); e.maxLength=15 }")
 
     def test_sale_dismisses_async_item_dialog(self):
         a = self.mock()
