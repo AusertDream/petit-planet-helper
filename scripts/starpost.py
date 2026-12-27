@@ -17,7 +17,8 @@ import unicodedata
 from datetime import datetime, timedelta, timezone
 
 TYPES = {"veg": "今日菜价", "shop": "格连商店", "consignment": "寄售物品", "wanted": "求购物品"}
-CROPS = {"小麦": (6, 24), "番茄": (12, 48), "胡萝卜": (12, 48)}
+CROP_NAME = re.compile(r"[\u4e00-\u9fff]{1,15}")
+CROP_LIMIT = 9999
 SALE_PRICE = (1, 99_999_999)
 NOTES_LIMIT = 40
 BEIJING = timezone(timedelta(hours=8))
@@ -134,7 +135,7 @@ def validate(post, home=None):
          "类型或组数不符，求购每表一组，其余最多 60 组")
     seen = set()
     for g in groups:
-        allowed = {"code", "nickname", "uid", "items"} | ({"link"} if kind == "wanted" else set())
+        allowed = {"code", "nickname", "uid", "items"} | ({"link", "confirm_only"} if kind == "wanted" else set())
         if kind == "consignment":
             allowed.add("notes")
         need(type(g) is dict and {"code", "items"} <= set(g) <= allowed, "组字段不符")
@@ -149,12 +150,15 @@ def validate(post, home=None):
             word(g["notes"], "寄售备注", NOTES_LIMIT)
         if "uid" in g:
             need(isinstance(g["uid"], str) and re.fullmatch("[0-9]{9}", g["uid"]), "UID 须为九位数字字符串")
+        if kind == "wanted":
+            need(type(g.setdefault("confirm_only", False)) is bool, "确认后显示星空码须为布尔值")
         if "link" in g:
             need(isinstance(g["link"], str) and re.fullmatch(
                 r"(?:https://www\.miyoushe\.com/sr/article/)?[0-9]+", g["link"]), "米游社帖子链接或数字 ID 无效")
         items = g["items"]
         need(isinstance(items, list) and items and (kind != "wanted" or len(items) == 1),
              "须有物品，求购每表仅一个物品")
+        need(kind != "veg" or len(items) <= 3, "每组最多三种作物")
         names = set()
         for item in items:
             required = {"name"} | {"veg": {"price"}, "consignment": {"qty"}}.get(kind, set())
@@ -165,8 +169,8 @@ def validate(post, home=None):
             need(norm not in names, "组内物品重复")
             names.add(norm)
             if kind == "veg":
-                lo, hi = CROPS.get(name, (1, 0))
-                need(type(item["price"]) is int and lo <= item["price"] <= hi, "预设作物或单价范围不符")
+                need(CROP_NAME.fullmatch(name) and type(item["price"]) is int
+                     and 1 <= item["price"] <= CROP_LIMIT, "作物名或单价格式不符，实际范围以当期表单为准")
             if kind == "consignment":
                 need(type(item["qty"]) is int and 1 <= item["qty"] <= 99, "寄售数量须明确填写为 1–99 的整数")
                 if "price" in item:
@@ -175,7 +179,7 @@ def validate(post, home=None):
                          f"寄售价须为 {lo}–{hi} 的整数，不填请省略 price")
     if kind == "veg":
         for g in groups:
-            g["items"].sort(key=lambda item: list(CROPS).index(item["name"]))
+            g["items"].sort(key=lambda item: item["name"])
     return post
 
 
@@ -218,7 +222,12 @@ def preview(batch):
     for i, p in enumerate(batch["posts"], 1):
         print(i, TYPES[p["type"]], "授权摘要", approval(batch, i))
         for j, g in enumerate(p["groups"], 1):
-            print("  组", j, mask(g["code"]), "选填", sorted(set(g) - {"items", "code"}),
+            if p["type"] == "wanted":
+                print("  确认后显示星空码", "已勾选，仅确认收到的报名者可见" if g["confirm_only"]
+                      else "未勾选，星空码可能公开")
+            if p["type"] == "veg":
+                print("  仅离线预检，填表时须匹配当期作物与价格区间")
+            print("  组", j, mask(g["code"]), "选填", sorted(set(g) - {"items", "code", "confirm_only"}),
                   json.dumps(g["items"], ensure_ascii=False))
     print("仅社区信息。选填值与完整星空码须在个人环境对照确认，发布后可公开。")
 
@@ -243,6 +252,11 @@ def receipt(folder, case, observed, reviewer):
          "复核不完整或存在疑点")
     need(type(observed["index"]) is int and observed["index"] == case["index"]
          and observed["images"] == [x["sha256"] for x in case["images"]], "原图清单或组次不符")
+    if case["actual"]["type"] == "wanted":
+        form = observed["form"]
+        need(isinstance(form, dict) and isinstance(form.get("groups"), list)
+             and len(form["groups"]) == 1 and isinstance(form["groups"][0], dict)
+             and "confirm_only" in form["groups"][0], "须明确复核星空码勾选状态")
     for side in ("original", "form"):
         need(canonical(validate(observed[side])) == canonical(case["actual"]), "原始证据、表单或授权内容不一致")
     key = (folder / "challenge").read_bytes()

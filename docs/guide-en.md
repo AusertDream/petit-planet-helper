@@ -70,10 +70,12 @@ Ask “Read my screenshot and group consignment items by friend. Preview only.�
 
 | Type | Fields and limits |
 | --- | --- |
-| wanted | One named item per form, up to 15 characters. Optional nickname, nine-digit UID and Miyoushe post URL or ID. No quantity or price. |
+| wanted | One named item per form, up to 15 characters. Optional nickname, nine-digit UID and Miyoushe post URL or ID. Use 资源需求 for the name. No quantity or price. Omit group-level `confirm_only` or set it to `false` to leave the box unchecked (code may be public). Only set `true` on explicit request. The site says only the applicant marked 确认收到 can then see the code. Verify this choice in the preview and form. |
 | consignment | Item names with explicit quantities (1–99). Optional group `notes` (up to 40 UTF-16 units) and per-item `price` (integer 1–99,999,999). Omit unspecified keys. |
 | shop | Item names only. |
 | veg | Prices for the site's current preset crops, subject to live bounds. |
+
+Shop and price forms use 好友昵称 for the friend’s nickname. Offline price previews accept 1–3 distinct crop names per group (1–15 basic Han characters each) and integer prices of 1–9999. The page must announce three distinct crops in the same order and with the same bounds across groups. Only visible, editable, optional number fields with a missing step or step 1 are accepted. Labels must match integer attributes with 1 ≤ min < max ≤ 9999. Match names exactly, include endpoints, leave unquoted fields blank and stop on any mismatch.
 
 All groups need an eight-character alphanumeric Star Code with at least one letter. The last three forms allow up to 60 groups. Use the [private draft examples and review procedure](posting.md) and run `python scripts/starpost.py preview ../private/draft.json`. Only save a code at the owner's explicit request with `python scripts/starpost.py code set`. Repeat to update, use `code get` for a masked check and `code clear` to remove it. Keep private drafts outside Git.
 

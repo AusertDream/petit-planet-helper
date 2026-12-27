@@ -1,7 +1,7 @@
 """Playwright adapter. Only operate the ordinary visible form, never a write API."""
 import re
 import sys
-from starpost import TYPES, CROPS, NOTES_LIMIT, SALE_PRICE, Stop, need, validate
+from starpost import TYPES, CROP_NAME, CROP_LIMIT, NOTES_LIMIT, SALE_PRICE, Stop, need, validate
 
 URL = "https://xbgd.sanha2333.cn/submit"
 
@@ -22,34 +22,65 @@ ORDER = {
     "veg": ("code", "uid", "nickname"),
     "shop": ("code", "uid", "nickname"),
     "consignment": ("nickname", "code", "uid", "notes"),
-    "wanted": ("code", "nickname", "uid"),
+    "wanted": ("code", "confirm_only", "nickname", "uid"),
 }
-LABELS = {"code": "星空码", "uid": "UID", "nickname": "昵称", "name": "物品名称",
+CONFIRM_LABEL = "确认后显示星空码勾选后只有被你点「确认收到」的那位报名者能看到你的星空码。"
+LABELS = {"confirm_only": CONFIRM_LABEL,
+          "code": "星空码", "uid": "UID", "nickname": "昵称", "name": "物品名称",
           "notes": "备注", "link": "米游社帖子链接"}
 MAX_LENGTH = {"code": 8, "uid": 9, "name": 15, "qty": 2, "notes": NOTES_LIMIT}
 # A second read in the capture phase closes the race between inspection and click.
 READ_FIELD = """e=>({
- label: (e.labels?.[0]?.textContent||'').replace(/\\s/g,''),
+ label: (e.labels?.[0]?.textContent||'').trim().replace(
+   e.type==='number' && e.maxLength===-1 ? /\\s+(?=\\()/g : /\\s/g,''),
+ checked:e.checked===true, indeterminate:e.indeterminate===true,
  type:e.type, value:e.value, min:e.min||'', max:e.max||'',
  visible: !!e.getClientRects().length && getComputedStyle(e).visibility==='visible',
  maxLength:e.maxLength, step:e.step||'', required:e.required,
- disabled:e.disabled || e.readOnly, valid:e.validity.valid
+ disabled:e.matches(':disabled') || e.readOnly, valid:e.validity.valid
 })"""
-READ = "form => Array.from(form.querySelectorAll('input,textarea,select'), " + READ_FIELD + ")"
+READ = """form => {
+ const fields=Array.from(form.querySelectorAll('input,textarea,select'), READ_FIELD);
+ if(fields.length) fields[0].presets=form.innerText.match(/今日只收预设农作物（([^）]+)）/)?.[1] || '';
+ return fields;
+}""".replace("READ_FIELD", READ_FIELD)
 
 
-def layout(post):
+def crop_schema(post, fields):
+    """Only accept the three announced slots, with the same layout for every friend."""
+    if post["type"] != "veg":
+        return ()
+    need(len(fields) == 6 * len(post["groups"]), "菜价栏数量变化")
+    names = fields[0].get("presets", "").split("、")
+    need(len(names) == len(set(names)) == 3 and all(CROP_NAME.fullmatch(n) for n in names),
+         "当期作物清单缺失或不明确")
+    crops = []
+    for name, field in zip(names, fields[3:6]):
+        lo, hi = field["min"], field["max"]
+        need(all(re.fullmatch("[1-9][0-9]{0,3}", v) for v in (lo, hi))
+             and int(lo) < int(hi) <= CROP_LIMIT, "作物单价范围异常")
+        crops.append((name, int(lo), int(hi)))
+    return tuple(crops)
+
+
+def layout(post, crops=()):
     kind = post["type"]
     for i, g in enumerate(post["groups"]):
         for key in ORDER[kind]:
-            yield i, key, None, LABELS[key], g.get(key, "")
+            label = LABELS[key]
+            if key == "nickname" and kind in ("veg", "shop"):
+                label = "好友昵称"
+            yield i, key, None, label, g.get(key, False if key == "confirm_only" else "")
         if kind == "veg":
             prices = {a["name"]: a["price"] for a in g["items"]}
-            for name in CROPS:
-                yield i, "price", name, name, str(prices.get(name, ""))
+            need(len(crops) == 3 and prices.keys() <= {c[0] for c in crops}, "报价作物不在当期清单")
+            for name, lo, hi in crops:
+                if name in prices:
+                    need(lo <= prices[name] <= hi, f"{name}报价不在页面范围内")
+                yield i, "price", name, f"{name}({lo}-{hi})", str(prices.get(name, ""))
         else:
             for j, item in enumerate(g["items"]):
-                yield i, "name", j, "求购物品" if kind == "wanted" else "物品名称", item["name"]
+                yield i, "name", j, "资源需求" if kind == "wanted" else "物品名称", item["name"]
                 if kind == "consignment":
                     yield i, "qty", j, "数量", str(item["qty"])
                     yield i, "price", j, "寄售价", str(item.get("price", ""))
@@ -64,30 +95,41 @@ def check_shape(spec, field, kind):
     typ = "textarea" if key == "paste" else "text"
     if key == "price" or (key == "uid" and kind == "veg"):
         typ = "number"
+    if key == "confirm_only":
+        typ = "checkbox"
+        need(field["value"] == "on" and type(field["checked"]) is bool
+             and field["indeterminate"] is False and field["valid"], "星空码可见性控件异常")
     if key == "uid":
         label = "游戏UID" if kind in ("shop", "veg") else "种星人UID"
     if key == "nickname" and kind == "wanted":
         label = "游戏昵称"
     # Ignore explanatory suffixes, not similarly named fields or changed constraints.
     actual = re.split(r"[（(*]", field["label"], maxsplit=1)[0]
+    if (kind == "veg" and key == "price") or key == "confirm_only":
+        actual = field["label"]
     need(field["type"] == typ and actual == label and field["visible"] and not field["disabled"]
          and field["maxLength"] == MAX_LENGTH.get(key, -1)
          and field["required"] == (kind == "wanted" and key == "code"),
          "表单字段、顺序、长度或可见性已变，请手动核对")
     if key == "price":
-        bounds = SALE_PRICE if kind == "consignment" else CROPS[label]
-        need((field["min"], field["max"]) == tuple(map(str, bounds))
-             and field["step"] in ("", "1"), f"{label}价格范围或步长变化")
+        if kind == "veg":
+            need(label == f"{spec[2]}({field['min']}-{field['max']})", "作物标签和价格范围不一致")
+        else:
+            need((field["min"], field["max"]) == tuple(map(str, SALE_PRICE)), "寄售价范围变化")
+        need(field["step"] in ("", "1"), f"{label}价格步长变化")
 
 
 def check_empty(spec, field, kind):
     check_shape(spec, field, kind)
+    if spec[1] == "confirm_only":
+        need(not field["checked"], "页面已勾选星空码选项，拒绝覆盖")
+        return
     need(not field["value"] or (spec[1] == "qty" and field["value"] == "10"),
          "页面已有预填内容，拒绝覆盖")
 
 
 def decode(post, fields):
-    specs = list(layout(post))
+    specs = list(layout(post, crop_schema(post, fields)))
     groups = [{"items": []} for _ in post["groups"]]
     pos = 0
     for spec in specs:
@@ -103,7 +145,7 @@ def decode(post, fields):
         pos += 1
         i, key, index, _, expected = spec
         check_shape(spec, field, post["type"])
-        v = field["value"]
+        v = field["checked"] if key == "confirm_only" else field["value"]
         need(field["valid"] and v == expected, f"第 {i+1} 组 {key} 与授权不一致或无效")
         g = groups[i]
         if key == "price" and post["type"] == "veg":
@@ -114,7 +156,7 @@ def decode(post, fields):
         elif key in ("qty", "price"):
             if v:
                 g["items"][index][key] = int(v)
-        elif v:
+        elif v or key == "confirm_only":
             g[key] = v
     need(pos == len(fields), "表单多项或漏项")
     return validate({"type": post["type"], "groups": groups})
@@ -176,13 +218,15 @@ class Browser:
         }""")
         for i, g in enumerate(post["groups"]):
             if i:
-                self.form.locator("button[type=button]").filter(has_text=re.compile("再填一个")).click()
+                self.form.locator("button[type=button]").filter(
+                    has_text="添加星空码" if kind == "veg" else "再填一个").click()
             if kind in ("shop", "consignment"):
                 for _ in g["items"][1:]:
                     self.form.locator("button[type=button]").filter(has_text="添加物品").nth(i).click()
         inputs = self.form.locator("input,textarea,select")
-        specs = list(layout(post))
         fields = self.form.evaluate(READ)
+        self.crops = crop_schema(post, fields)
+        specs = list(layout(post, self.crops))
         need(len(specs) == len(fields), "表单行数变化，未提交")
         for spec, field in zip(specs, fields):
             check_empty(spec, field, kind)
@@ -197,7 +241,10 @@ class Browser:
                 el = inputs.nth(i + offset)
                 # A previous edit (e.g. nickname) may have triggered autofill.
                 check_empty(spec, el.evaluate(READ_FIELD), kind)
-                el.fill(spec[-1])
+                if spec[1] == "confirm_only":
+                    el.check()
+                else:
+                    el.fill(spec[-1])
                 el.blur()
         # Wait briefly for any async item-name autocomplete popover, then click the form heading to dismiss it.
         self.page.wait_for_timeout(800)
@@ -214,6 +261,7 @@ class Browser:
         self.ready(post)
         need(self.form.evaluate("f=>f.__dirty===false"), "表单已编辑，需重审")
         fields = self.form.evaluate(READ)
+        need(crop_schema(post, fields) == self.crops, "菜价预设或区间发生变化，停止发布")
         return decode(post, fields), fields
 
     def snapshot(self, post):

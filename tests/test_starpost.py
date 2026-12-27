@@ -20,14 +20,22 @@ def sample(kind="wanted", star="TEST7ABC"):
         item["price"] = 12
     if kind == "consignment":
         item["qty"] = 8
-    return dict(type=kind, groups=[dict(code=star, items=[item])])
+    group = dict(code=star, items=[item])
+    if kind == "wanted":
+        group["confirm_only"] = False
+    return dict(type=kind, groups=[group])
 
 
-def fields(post):
+CROPS = (("小麦", 6, 24), ("番茄", 12, 48), ("胡萝卜", 12, 48))
+
+
+def fields(post, crops=CROPS):
     values = []
-    for i, k, j, label, value in web.layout(post):
+    for i, k, j, label, value in web.layout(post, crops):
         kind = post["type"]
-        lo, hi = (1, 99999999) if label == "寄售价" else sp.CROPS.get(label, ("", ""))
+        lo, hi = (1, 99999999) if label == "寄售价" else ("", "")
+        if kind == "veg" and k == "price":
+            lo, hi = next((low, high) for name, low, high in crops if name == j)
         typ = {"price": "number", "paste": "textarea"}.get(k, "text")
         if k == "uid":
             label = "游戏UID" if kind in ("veg", "shop") else "种星人UID"
@@ -35,10 +43,15 @@ def fields(post):
                 typ = "number"
         if k == "nickname" and kind == "wanted":
             label = "游戏昵称"
-        values.append(dict(label=label, value=value, visible=True, disabled=False, valid=True,
+        checked = False
+        if k == "confirm_only":
+            typ, checked, value = "checkbox", value, "on"
+        values.append(dict(checked=checked, indeterminate=False, label=label, value=value, visible=True, disabled=False, valid=True,
                            min=str(lo), max=str(hi), type=typ, step="",
                            required=kind == "wanted" and k == "code",
                            maxLength={"code": 8, "uid": 9, "name": 15, "qty": 2, "notes": 40}.get(k, -1)))
+    if post["type"] == "veg":
+        values[0]["presets"] = "、".join(c[0] for c in crops)
     return values
 
 
@@ -162,11 +175,66 @@ class Tests(unittest.TestCase):
             self.assertRaises(sp.Stop, sp.validate, dict(type="wanted", groups=[dict(g, **{key:bad})]))
         self.assertRaises(sp.Stop, sp.validate, dict(type="wanted", groups=[g, g]))
 
+    def test_crop_rotation_and_strict_ranges(self):
+        crops = (("水稻", 7, 31), ("茄子", 10, 51), ("菠萝", 12, 47))
+        post = sample("veg")
+        post["groups"][0]["items"] = [dict(name="菠萝", price=47), dict(name="水稻", price=7)]
+        sp.validate(post)
+        rows = fields(post, crops)
+        self.assertEqual(web.decode(post, rows), post)
+        self.assertRaises(sp.Stop, web.decode, post, fields(sample("veg")))
+        for price in (6, 32):
+            bad = copy.deepcopy(post)
+            next(i for i in bad["groups"][0]["items"] if i["name"] == "水稻")["price"] = price
+            self.assertRaises(sp.Stop, web.decode, bad, rows)
+        for change in (dict(visible=False), dict(disabled=True), dict(type="text"), dict(required=True),
+                       dict(step="any"), dict(step="2"), dict(max=""), dict(min="0"), dict(min="-1"),
+                       dict(max="10000"), dict(max="7"), dict(min="7.0"), dict(max="32"),
+                       dict(label="水稻(6-31)"), dict(label="其他(7-31)"), dict(value="07")):
+            with self.subTest(change=change):
+                altered = copy.deepcopy(rows)
+                altered[3].update(change)
+                self.assertRaises(sp.Stop, web.decode, post, altered)
+        for presets in ("", "水稻、茄子、茄子", "水稻、未知、菠萝"):
+            self.assertRaises(sp.Stop, web.decode, post, [dict(rows[0], presets=presets)] + rows[1:])
+        rows[4]["value"] = "15"
+        self.assertRaises(sp.Stop, web.decode, post, rows)
+
+    def test_wanted_visibility_authorization(self):
+        g = self.post["groups"][0]
+        del g["confirm_only"]
+        sp.validate(self.post)
+        self.assertIs(g["confirm_only"], False)
+        missing = copy.deepcopy(self.observation)
+        del missing["form"]["groups"][0]["confirm_only"]
+        self.assertRaises(sp.Stop, sp.receipt, self.home, self.case, missing, "b"*36)
+        initial = sp.approval(self.batch, 1)
+        for flag in (False, True):
+            g["confirm_only"] = flag
+            with contextlib.redirect_stdout(io.StringIO()) as buf:
+                sp.preview(self.batch)
+            self.assertIn("已勾选" if flag else "未勾选", buf.getvalue())
+            self.assertNotIn(g["code"], buf.getvalue())
+            rows = fields(self.post)
+            self.assertEqual(web.decode(self.post, rows), self.post)
+            for change in (dict(checked=not flag), dict(indeterminate=True), dict(value="off"),
+                           dict(required=True), dict(type="text"), dict(label="公开星空码")):
+                self.assertRaises(sp.Stop, web.decode, self.post,
+                                  [rows[0], dict(rows[1], **change)] + rows[2:])
+        self.assertNotEqual(initial, sp.approval(self.batch, 1))
+        for value in ("false", 0, 1, None):
+            g["confirm_only"] = value
+            self.assertRaises(sp.Stop, sp.validate, self.post)
+        other = sample("shop")
+        other["groups"][0]["confirm_only"] = False
+        self.assertRaises(sp.Stop, sp.validate, other)
+
     def test_invalid_fields(self):
         for kind, change in [("wanted", {"price":5}), ("wanted", {"qty":1}), ("shop", {"qty":1}),
                              ("shop", {"name":" "}), ("consignment", {"qty":True}),
                              ("consignment", {"qty":0}), ("consignment", {"qty":100}),
-                             ("veg", {"price":25}), ("veg", {"name":"未知"})]:
+                             ("veg", {"price":0}), ("veg", {"price":True}), ("veg", {"price":10000}),
+                             ("veg", {"name":"稻(6-24)"})]:
             p = sample(kind)
             p["groups"][0]["items"][0].update(change)
             self.assertRaises(sp.Stop, sp.validate, p)

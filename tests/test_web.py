@@ -15,7 +15,7 @@ except ImportError:
 HTML = """<!doctype html><meta charset="UTF-8">
 <style>input{width:90px}section{padding:8px}button{appearance:none;background:white;border:0}</style>
 <main><div id=kinds></div><form id=ticket-form>
-<h3></h3><div id=groups></div><button type=button id=add>再填一个好友</button>
+<h3></h3><p id=preset></p><div id=groups></div><button type=button id=add>再填一个好友</button>
 <button type=submit>发布</button></form><p id=feedback></p></main>
 <script>
 window.calls=0;
@@ -26,15 +26,19 @@ function input(label, type='text', attrs=''){
 function group(kind){
  const e=document.createElement('section');
  const c=input('星空码 *','text','maxlength=8'+(kind=='求购物品'?' required':''));
- const n=input(kind=='求购物品'?'游戏昵称':'昵称（选填）');
+ const n=input(kind=='求购物品'?'游戏昵称':kind=='寄售物品'?'昵称（选填）':'好友昵称（选填）');
+ const box=input('确认后显示星空码勾选后只有被你点「确认收到」的那位报名者能看到你的星空码。',
+                 'checkbox',window.prechecked?'checked':'');
  const u=input(['今日菜价','格连商店'].includes(kind)?'游戏 UID':'种星人 UID',
                kind=='今日菜价'?'number':'text','maxlength=9');
- e.innerHTML=kind=='寄售物品'?n+c+u:kind=='求购物品'?c+n+u:c+u+n;
+ e.innerHTML=kind=='寄售物品'?n+c+u:kind=='求购物品'?c+box+n+u:c+u+n;
  if(kind=='今日菜价'){
-   for(const name of ['小麦','番茄','胡萝卜'])e.innerHTML+=input(name,'number',
-     name=='小麦'?'min=6 max=24':'min=12 max=48');
+   const crops=window.crops || [['水稻',6,24],['茄子',12,48],['菠萝',12,48]];
+   document.querySelector('#preset').innerText='今日只收预设农作物（'+crops.map(c=>c[0]).join('、')+'）。';
+   for(const [name,lo,hi] of crops)e.innerHTML+=input(name+' ('+lo+'-'+hi+')','number',
+     'min='+lo+' max='+hi);
  }else if(kind=='求购物品'){
-   e.innerHTML+=input('求购物品 *（限15字）','text','maxlength=15')+input('米游社帖子链接');
+   e.innerHTML+=input('资源需求 *（限15字）','text','maxlength=15')+input('米游社帖子链接');
  }else{
    if(kind=='寄售物品')e.innerHTML+=input('备注（选填，40字内）','text','maxlength=40');
    const row=input('物品名称','text','maxlength=15')+(kind=='寄售物品'?
@@ -58,6 +62,7 @@ for(const k of ['今日菜价','格连商店','寄售物品','求购物品']){
   for(const other of document.querySelectorAll('#kinds button'))other.ariaPressed='false';
   b.ariaPressed='true';groups.innerHTML='';
   document.querySelector('h3').innerText=k=='今日菜价'?'菜价信息':k;
+  document.querySelector('#add').innerText=k=='今日菜价'?'添加星空码':'再填一个好友';
   group(k);document.querySelector('#add').onclick=()=>group(k);
  };
  document.querySelector('#kinds').append(b);
@@ -94,15 +99,19 @@ class Offline(unittest.TestCase):
         for kind in sp.TYPES:
             a = self.mock()
             p = sample(kind)
+            if kind == "veg":
+                p["groups"][0]["items"][0]["name"] = "水稻"
             if kind != "wanted":
                 p["groups"].append(sample(kind, "FAKE8XYZ")["groups"][0])
                 items = p["groups"][1]["items"]
-                items.append(dict(items[0], name="番茄"))
+                if kind == "veg":
+                    items[0]["name"] = "茄子"
+                items.append(dict(items[0], name="菠萝" if kind == "veg" else "番茄"))
                 if kind == "consignment":
                     p["groups"][1]["notes"] = "物品在见面礼"
                     items[1]["price"] = 99999999
             else:
-                p["groups"][0].update(nickname="虚构", link="123", uid="000000001")
+                p["groups"][0].update(confirm_only=True, nickname="虚构", link="123", uid="000000001")
             a.fill(p)
             a.page.evaluate("document.querySelector('form').requestSubmit()")
             self.assertEqual(a.page.evaluate("window.calls"), 0)
@@ -124,13 +133,61 @@ class Offline(unittest.TestCase):
                 self.assertEqual(a.page.evaluate("window.calls"), 1)
                 self.assertFalse(list(home.glob("review-*")))
 
+    def test_rotated_prices_and_mid_review_change(self):
+        a = self.mock()
+        a.page.evaluate("window.crops=[['南瓜',3,28],['小麦',8,26],['葡萄',9,33]]")
+        post = sample("veg")
+        post["groups"][0].update(nickname="好友甲")
+        a.fill(post)
+        self.assertEqual(a.read(post)[0], post)
+        a.form.get_by_label("小麦").evaluate("""e=>{
+            e.max=27; e.labels[0].firstChild.textContent='小麦 (8-27)'
+        }""")
+        self.assertRaises(sp.Stop, a.submit, post)
+        self.assertEqual(a.page.evaluate("window.calls"), 0)
+
+    def test_wanted_checkbox_readback_and_guard(self):
+        for flag in (False, True):
+            with self.subTest(flag=flag):
+                a = self.mock()
+                post = sample()
+                post["groups"][0]["confirm_only"] = flag
+                a.fill(post)
+                box = a.form.get_by_role("checkbox")
+                self.assertIs(box.is_checked(), flag)
+                self.assertEqual(a.read(post)[0], post)
+                box.evaluate("e=>e.checked=!e.checked")
+                self.assertRaises(sp.Stop, a.submit, post)
+                box.evaluate("e=>e.checked=!e.checked")
+                a.page.evaluate("""document.addEventListener('click',()=>{
+                  const e=document.querySelector('input[type=checkbox]'); e.checked=!e.checked
+                },{capture:true,once:true})""")
+                self.assertRaises(sp.Stop, a.submit, post)
+                self.assertEqual(a.page.evaluate("window.calls"), 0)
+
+    def test_wanted_default_is_unchecked(self):
+        a = self.mock()
+        post = sample()
+        del post["groups"][0]["confirm_only"]
+        sp.validate(post)
+        a.fill(post)
+        self.assertIs(a.read(post)[0]["groups"][0]["confirm_only"], False)
+        a.submit(post)
+        self.assertEqual(a.page.evaluate("window.calls"), 1)
+
+    def test_wanted_rejects_prechecked(self):
+        a = self.mock()
+        a.page.evaluate("window.prechecked=true")
+        self.assertRaises(sp.Stop, a.fill, sample())
+        self.assertEqual(a.page.evaluate("window.calls"), 0)
+
     def test_shop_auto_tail_single_and_multiple_groups(self):
         for sizes in [(14,), (2, 1, 3)]:
             with self.subTest(sizes=sizes):
                 a = self.mock()
                 a.page.evaluate("window.autoShopRow=true")
                 post = dict(type="shop", groups=[
-                    dict(code=f"FAKE{i}XYZ", items=[dict(name=f"商品{i}-{j}") for j in range(size)])
+                    dict(code=f"FAKE{i}XYZ", nickname=f"好友{i}", items=[dict(name=f"商品{i}-{j}") for j in range(size)])
                     for i, size in enumerate(sizes)
                 ])
                 a.fill(post)
