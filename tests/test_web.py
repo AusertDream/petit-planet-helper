@@ -95,9 +95,100 @@ class Offline(unittest.TestCase):
         a.page.goto(web.URL)
         return a
 
+    def sale_panel(self, expanded=True):
+        a = self.mock()
+        a.page.evaluate("""expanded => {
+          const panel=document.createElement('section');
+          panel.className='tm-panel';
+          panel.innerHTML='<button type="button" aria-expanded="'+expanded+'">'+
+            '<span class="tm-title">站内求购列表</span></button>';
+          if(expanded){
+            panel.innerHTML+='<div class="tm-toolbar">'+
+              '<input class="tm-search" type="search" aria-label="搜索站内求购物品">'+
+              ['综合需求','求购最多','订阅最多','供不应求'].map((s,i)=>
+                '<button type="button" aria-pressed="'+(i===0)+'">'+s+'</button>').join('')+'</div>';
+          }
+          document.querySelector('#groups').before(panel);
+        }""", expanded)
+        return a
+
+    def test_sale_panel_groups_and_collapsed(self):
+        for expanded in (True, False):
+            with self.subTest(expanded=expanded):
+                a = self.sale_panel(expanded)
+                post = sample("consignment")
+                post["groups"].append(sample("consignment", "FAKE8XYZ")["groups"][0])
+                for i, group in enumerate(post["groups"]):
+                    group.update(notes=f"备注{i}", nickname=f"好友{i}")
+                    group["items"].append(dict(name=f"商品{i}", qty=i+1, price=20+i))
+                a.fill(post)
+                a.ready(post)
+                actual, rows = a.read(post)
+                self.assertEqual(len(rows), 20 + int(expanded))
+                self.assertEqual(actual, post)
+                self.assertEqual(web.decode(post, rows), post)
+                if expanded:
+                    self.assertEqual(rows[0]["value"], "")
+                    self.assertEqual(a.page.locator('main button[aria-pressed=true]').count(), 2)
+                a.submit(post)
+                self.assertEqual(a.page.evaluate("window.calls"), 1)
+
+    def test_sale_panel_rejects_unexpected_controls(self):
+        post = sample("consignment")
+        a = self.sale_panel()
+        a.fill(post)
+        panel = a.form.locator(".tm-panel")
+        original = panel.inner_html()
+        for change in ("e.value='预填'", "e.type='text'", "e.maxLength=20", "e.required=true",
+                       "e.disabled=true", "e.hidden=true", "e.name='unexpected'",
+                       "e.ariaLabel='其他搜索'", "e.after(e.cloneNode())",
+                       "e.after(document.createElement('select'))", "e.closest('section').append(e)"):
+            with self.subTest(change=change):
+                panel.evaluate("(e,html)=>e.innerHTML=html", original)
+                panel.locator("input").evaluate("e=>{" + change + "}")
+                self.assertRaises(sp.Stop, web.decode, post, a.form.evaluate(web.READ))
+                self.assertRaises(sp.Stop, a.submit, post)
+                self.assertEqual(a.page.evaluate("window.calls"), 0)
+        panel.evaluate("(e,html)=>e.innerHTML=html", original)
+        a.form.evaluate("f=>f.append(f.querySelector('.tm-panel'))")
+        self.assertRaises(sp.Stop, a.read, post)
+        self.assertEqual(a.page.evaluate("window.calls"), 0)
+
+    def test_panel_rejected_before_fill(self):
+        for kind in ("consignment", "shop", "veg", "wanted"):
+            with self.subTest(kind=kind):
+                a = self.sale_panel()
+                if kind == "consignment":
+                    a.page.locator(".tm-search").fill("原有搜索")
+                post = sample(kind)
+                if kind == "veg":
+                    post["groups"][0]["items"][0]["name"] = "水稻"
+                self.assertRaises(sp.Stop, a.fill, post)
+                self.assertEqual(a.form.locator("#groups input").first.input_value(), "")
+                self.assertEqual(a.page.evaluate("window.calls"), 0)
+
+    def test_sale_panel_tab_and_click_guard(self):
+        post = sample("consignment")
+        a = self.sale_panel()
+        a.fill(post)
+        tabs = a.page.locator("#kinds button")
+        for active in ([], ["寄售物品", "格连商店"], ["格连商店"]):
+            tabs.evaluate_all("(bs,names)=>bs.forEach(b=>b.ariaPressed=String(names.includes(b.innerText)))", active)
+            self.assertRaises(sp.Stop, a.ready, post)
+        for selector, prop, value in (("#kinds button", "ariaPressed", "true"),
+                                      (".tm-search", "value", "点击瞬间改变")):
+            with self.subTest(selector=selector):
+                tabs.evaluate_all("bs=>bs.forEach(b=>b.ariaPressed=String(b.innerText==='寄售物品'))")
+                a.read(post)
+                a.page.evaluate("""([s,k,v])=>document.addEventListener('click',()=>{
+                    document.querySelector(s)[k]=v
+                },{capture:true,once:true})""", [selector, prop, value])
+                self.assertRaises(sp.Stop, a.submit, post)
+                self.assertEqual(a.page.evaluate("window.calls"), 0)
+
     def test_all_four_full_gate(self):
         for kind in sp.TYPES:
-            a = self.mock()
+            a = self.sale_panel() if kind == "consignment" else self.mock()
             p = sample(kind)
             if kind == "veg":
                 p["groups"][0]["items"][0]["name"] = "水稻"

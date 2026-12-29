@@ -29,6 +29,9 @@ LABELS = {"confirm_only": CONFIRM_LABEL,
           "code": "星空码", "uid": "UID", "nickname": "昵称", "name": "物品名称",
           "notes": "备注", "link": "米游社帖子链接"}
 MAX_LENGTH = {"code": 8, "uid": 9, "name": 15, "qty": 2, "notes": NOTES_LIMIT}
+# The in-form demand filters also use aria-pressed. Only the outer tabs select a post type.
+ACTIVE_TAB = "main button[aria-pressed=true]:not(form#ticket-form *)"
+
 # A second read in the capture phase closes the race between inspection and click.
 READ_FIELD = """e=>({
  label: (e.labels?.[0]?.textContent||'').trim().replace(
@@ -40,7 +43,23 @@ READ_FIELD = """e=>({
  disabled:e.matches(':disabled') || e.readOnly, valid:e.validity.valid
 })"""
 READ = """form => {
- const fields=Array.from(form.querySelectorAll('input,textarea,select'), READ_FIELD);
+ const controls=form.querySelectorAll('input,textarea,select');
+ const fields=Array.from(controls, READ_FIELD);
+ const panels=form.querySelectorAll('section.tm-panel');
+ if(fields.length && panels.length){
+   const panel=panels[0], first=controls[0];
+   const toggles=panel.querySelectorAll(':scope > button[type=button][aria-expanded]');
+   const inputs=panel.querySelectorAll('input,textarea,select');
+   fields[0].panel='unknown';
+   if(panels.length===1 && toggles.length===1 &&
+      toggles[0].querySelector('.tm-title')?.textContent.trim()==='站内求购列表'){
+     if(toggles[0].ariaExpanded==='false' && !inputs.length) fields[0].panel='collapsed';
+     if(toggles[0].ariaExpanded==='true' && inputs.length===1 && inputs[0]===first &&
+        first.matches('section.tm-panel > .tm-toolbar > input.tm-search[type=search]') &&
+        first.getAttribute('aria-label')==='搜索站内求购物品' && !first.name && !first.labels.length)
+       fields[0].panel='expanded';
+   }
+ }
  if(fields.length) fields[0].presets=form.innerText.match(/今日只收预设农作物（([^）]+)）/)?.[1] || '';
  return fields;
 }""".replace("READ_FIELD", READ_FIELD)
@@ -128,10 +147,27 @@ def check_empty(spec, field, kind):
          "页面已有预填内容，拒绝覆盖")
 
 
+def panel_offset(post, fields):
+    """Only the expanded consignment reference panel contributes a leading input."""
+    panel = fields[0].get("panel") if fields else None
+    if panel is None:
+        return 0
+    need(post["type"] == "consignment" and panel in ("expanded", "collapsed"),
+         "站内求购列表结构或位置异常")
+    if panel == "collapsed":
+        return 0
+    field = fields[0]
+    need(field["type"] == "search" and field["label"] == field["value"] == ""
+         and field["maxLength"] == -1 and not field["required"] and not field["disabled"]
+         and field["visible"] and field["valid"] and field["min"] == field["max"] == field["step"] == "",
+         "站内求购列表搜索框异常或非空，未提交")
+    return 1
+
+
 def decode(post, fields):
     specs = list(layout(post, crop_schema(post, fields)))
     groups = [{"items": []} for _ in post["groups"]]
-    pos = 0
+    pos = panel_offset(post, fields)
     for spec in specs:
         # Shop groups auto-append one blank trailing item input once the last item is filled.
         if post["type"] == "shop" and spec[1] == "paste" and pos < len(fields):
@@ -190,7 +226,7 @@ class Browser:
             self.pw.stop()
 
     def ready(self, post):
-        need(self.page.url == URL and self.page.locator('main button[aria-pressed=true]').all_inner_texts()
+        need(self.page.url == URL and self.page.locator(ACTIVE_TAB).all_inner_texts()
              == [TYPES[post["type"]]], "页面、选中类型或登录状态异常")
         need(not self.page.locator('[role=dialog]:visible,iframe:visible,[aria-invalid=true]:visible').count(),
              "存在验证、弹窗或字段错误，需本人处理")
@@ -227,10 +263,11 @@ class Browser:
         fields = self.form.evaluate(READ)
         self.crops = crop_schema(post, fields)
         specs = list(layout(post, self.crops))
-        need(len(specs) == len(fields), "表单行数变化，未提交")
-        for spec, field in zip(specs, fields):
+        offset = panel_offset(post, fields)
+        need(len(specs) + offset == len(fields), "表单行数变化，未提交")
+        self.panel = fields[0].get("panel")
+        for spec, field in zip(specs, fields[offset:]):
             check_empty(spec, field, kind)
-        offset = 0
         for i, spec in enumerate(specs):
             if kind == "shop" and spec[1] == "paste":
                 cand = inputs.nth(i + offset).evaluate(READ_FIELD)
@@ -261,6 +298,7 @@ class Browser:
         self.ready(post)
         need(self.form.evaluate("f=>f.__dirty===false"), "表单已编辑，需重审")
         fields = self.form.evaluate(READ)
+        need(fields and fields[0].get("panel") == self.panel, "站内求购列表状态变化，需重审")
         need(crop_schema(post, fields) == self.crops, "菜价预设或区间发生变化，停止发布")
         return decode(post, fields), fields
 
@@ -279,7 +317,7 @@ class Browser:
         guard = """(btn,args) => {
           const form=btn.form, read=READ_FIELDS;
           btn.addEventListener('click', event=>{
-            const tabs=document.querySelectorAll('main button[aria-pressed=true]');
+            const tabs=document.querySelectorAll(args.activeTab);
             if(location.href!==args.url || form.__dirty!==false || btn.form!==form ||
                tabs.length!==1 || tabs[0].innerText.trim()!==args.kind ||
                JSON.stringify(read(form))!==JSON.stringify(args.fields) ||
@@ -289,7 +327,8 @@ class Browser:
             form.__permit=true;
           },{capture:true,once:true})
         }""".replace("READ_FIELDS", READ)
-        self.button.evaluate(guard, {"fields": fields, "kind": TYPES[post["type"]], "url": URL})
+        self.button.evaluate(guard, {"fields": fields, "kind": TYPES[post["type"]],
+                                     "url": URL, "activeTab": ACTIVE_TAB})
         self.button.click(timeout=3000)
         try:
             result.first.wait_for(state="visible", timeout=8000)
